@@ -5,7 +5,7 @@
   const KEY = 'cotuong3d', NAME = XQ.NAMES, SIDE = { 1: 'Đỏ', '-1': 'Đen' };
   const HAN = { 1: ['', '帥', '仕', '相', '傌', '俥', '炮', '兵'], '-1': ['', '將', '士', '象', '馬', '車', '砲', '卒'] };
   const LEVEL = { de: { depth: 2, noise: 70, ms: 400 }, vua: { depth: 5, noise: 14, ms: 900 }, kho: { ms: 2800 } };
-  const cfg = { mode: 'may', level: 'vua', side: '1', label: 'viet', speed: '1', cine: !calm, sound: true };
+  const cfg = { mode: 'may', level: 'vua', side: '1', label: 'viet', speed: '1', cine: !calm, sound: true, gfx: 'auto', music: 'cam', vol: .6 };
   let game = new XQ.Game(), units = Array(90).fill(null), sel = -1, busy = false, started = false, cursor = -1, now = 0, hintMove = -1, moveList = [];
   const store = v => { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEY) || '{}'); localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { return {}; } };
   const state = () => ({ cfg: { ...cfg }, moves: game.log.map(e => e.m), started });
@@ -22,10 +22,10 @@
   const labels = {};
   function labelTex(type, side) {
     const k = cfg.label + type * side; if (labels[k]) return labels[k];
-    const c = document.createElement('canvas'), viet = cfg.label === 'viet'; c.width = viet ? 256 : 128; c.height = 128; const g = c.getContext('2d'), w = c.width;
+    const c = document.createElement('canvas'), viet = cfg.label === 'viet'; c.width = viet ? 512 : 256; c.height = 256; const g = c.getContext('2d'), w = c.width / 2; g.scale(2, 2);
     g.fillStyle = side > 0 ? '#7a2114' : '#232c3c'; g.strokeStyle = side > 0 ? '#c9a06a' : '#97a7b0'; g.lineWidth = 5; g.beginPath(); g.roundRect(8, 14, w - 16, 100, 14); g.fill(); g.stroke();
     g.fillStyle = '#f3e6cd'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = viet ? '800 62px "Be Vietnam Pro", system-ui, sans-serif' : '700 74px "Noto Serif TC", "Songti TC", "KaiTi", serif'; g.fillText(viet ? NAME[type] : HAN[side][type], w / 2, 68);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (labels[k] = t);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return (labels[k] = t);
   }
   const TOP = [0, 2.5, 2.1, 2.55, 2.55, 2.15, 1.85, 2.0];
 const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s] = [0, 1, 2].map(() => Army.merge([[Army.S.cyl(.8, .87, .12, 32), q.main, [0, .06, 0]], [Army.S.cyl(.7, .7, .035, 32), q.trim, [0, .125, 0]], [Army.S.cyl(.62, .62, .012, 28), q.dark, [0, .145, 0]]], s, [1, 1, 1], 2.2)); }
@@ -210,17 +210,20 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
   }
   function banner(s, side) { const b = $('banner'); b.textContent = s; b.dataset.s = side; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   const dlg = ['menu', 'end', 'set', 'rec']; function open(id) { dlg.forEach(d => ($(d).hidden = d !== id)); const e = id && $(id).querySelector('button,input'); if (e) e.focus({ preventScroll: true }); }
-  function sync() { document.querySelectorAll('[data-k] button').forEach(b => { const v = cfg[b.parentElement.dataset.k]; b.setAttribute('aria-pressed', String(v) === b.value); }); $('rowLv').hidden = cfg.mode === 'hai'; $('rowSd').hidden = cfg.mode !== 'may'; Sound.on = cfg.sound; }
-  const face = snap => { stage.view.taz = cfg.mode === 'may' && cfg.side === '-1' ? PI : 0; stage.view.tph = stage.view.tall ? .5 : .74; stage.view.tz = 1; if (snap) { stage.view.az = stage.view.taz; stage.view.ph = stage.view.tph; } };
+  function sync() { document.querySelectorAll('[data-k] button').forEach(b => { const v = cfg[b.parentElement.dataset.k]; b.setAttribute('aria-pressed', String(v) === b.value); }); $('rowLv').hidden = cfg.mode === 'hai'; $('rowSd').hidden = cfg.mode !== 'may'; Sound.on = cfg.sound; $('vol').value = cfg.vol * 100; $('ownName').textContent = Music.name ? 'Tệp đang có: ' + Music.name : 'Chưa có tệp nào. Tệp bạn chọn chỉ lưu trong trình duyệt này.'; }
+  const face = snap => { stage.view.taz = cfg.mode === 'may' && cfg.side === '-1' ? PI : 0; stage.view.tph = !started ? 1.3 : stage.view.tall ? .5 : .84; stage.view.tz = started ? 1 : .8; if (snap) { stage.view.az = stage.view.taz; stage.view.ph = stage.view.tph; } };
   function begin(moves) { game = new XQ.Game(moves); started = true; rebuild(); marks(); face(); open(null); save(); kick(); }
   function marks() { const e = game.log[game.log.length - 1]; put(from, e ? (e.m / 90) | 0 : -1); put(to, e ? e.m % 90 : -1); put(chkM, e && e.check ? game.b.indexOf(game.turn) : -1); put(hA, -1); put(hB, -1); }
 
-  document.querySelectorAll('[data-k]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Sound.init(); const k = g.dataset.k; cfg[k] = b.value === 'true' ? true : b.value === 'false' ? false : b.value; sync(); if (k === 'label') units.forEach(u => u && retag(u)); if (k === 'sound' && cfg.sound) Sound.play('select'); save(); }));
+  document.querySelectorAll('[data-k]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Sound.init(); const k = g.dataset.k; cfg[k] = b.value === 'true' ? true : b.value === 'false' ? false : b.value; sync(); if (k === 'label') units.forEach(u => u && retag(u)); if (k === 'sound' && cfg.sound) Sound.play('select'); if (k === 'gfx') stage.quality(cfg.gfx); if (k === 'music') { if (cfg.music === 'rieng' && !Music.name) $('own').click(); Music.set(cfg.music, cfg.vol); } save(); }));
+  $('vol').oninput = e => { cfg.vol = e.target.value / 100; Music.set(cfg.music, cfg.vol); save(); };
+  $('pickOwn').onclick = () => $('own').click(); $('own').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; cfg.music = 'rieng'; try { const p = Music.file(f); sync(); await p; } catch (x) { cfg.music = 'cam'; sync(); $('ownName').textContent = 'Không đọc được tệp này. Hãy thử MP3, M4A hoặc WAV.'; } save(); };
+  for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => Music.start(), true);
   $('start').onclick = () => { Sound.init(); begin(); }; $('resume').onclick = () => { Sound.init(); begin(saved.moves); };
   $('again').onclick = () => begin(); $('toMenu').onclick = $('new').onclick = () => { $('resume').hidden = true; $('back').hidden = !started; open('menu'); };
   $('back').onclick = () => open(null); document.querySelectorAll('.x').forEach(b => (b.onclick = () => open(null)));
   $('gear').onclick = () => open($('set').hidden ? 'set' : null); $('list').onclick = () => open($('rec').hidden ? 'rec' : null);
-  $('cam').onclick = () => { const v = stage.view; v.mode = ((v.mode || 0) + 1) % 4; const z = cfg.mode === 'may' && cfg.side === '-1' ? PI : 0; v.taz = z + [0, .75, 0, PI][v.mode]; v.tph = [v.tall ? .5 : .74, 1.02, .06, v.tall ? .5 : .74][v.mode]; v.tz = [1, .92, .95, 1][v.mode]; };
+  $('cam').onclick = () => { const v = stage.view; v.mode = ((v.mode || 0) + 1) % 4; const z = cfg.mode === 'may' && cfg.side === '-1' ? PI : 0; v.taz = z + [0, .75, 0, PI][v.mode]; v.tph = [v.tall ? .5 : .84, 1.32, .06, v.tall ? .5 : .84][v.mode]; v.tz = [1, .8, .95, 1][v.mode]; };
   $('undo').onclick = () => { if (!game.log.length) return; do game.undo(); while (cfg.mode === 'may' && game.log.length && game.turn !== +cfg.side); rebuild(); marks(); open(null); save(); refresh(); kick(); };
   $('hint').onclick = async () => { if (busy || !human()) return; const n = game.log.length; $('hint').disabled = true; $('turn').textContent = 'Quân sư đang tính'; const r = await ask({ ms: 1100 }); if (n !== game.log.length || busy) return; refresh(); put(hA, (r.move / 90) | 0); put(hB, r.move % 90); $('turn').textContent = XQ.notation(game.b, r.move); };
 
@@ -248,7 +251,7 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
     const o = ptr.get(e.pointerId), v = stage.view; if (!o) { if (e.pointerType === 'mouse' && human() && !busy) { const p = pick(e.clientX, e.clientY), i = p.unit >= 0 ? p.unit : p.cell; cv.style.cursor = i >= 0 && (game.b[i] * game.turn > 0 || moveList.some(m => m % 90 === i)) ? 'pointer' : 'grab'; } return; }
     const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); v.tz = Math.min(1.35, Math.max(.35, v.tz * pinch / (d || 1))); pinch = d; return; }
-    if (drag && (drag.mv || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 9)) { drag.mv = true; v.taz -= dx * .006; v.tph = Math.min(1.36, Math.max(.05, v.tph - dy * .005)); }
+    if (drag && (drag.mv || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 9)) { drag.mv = true; v.taz -= dx * .006; v.tph = Math.min(1.5, Math.max(.05, v.tph - dy * .005)); }
   });
   const up = e => { if (ptr.has(e.pointerId) && ptr.size === 1 && drag && !drag.mv && e.type === 'pointerup') tap(e.clientX, e.clientY); ptr.delete(e.pointerId); drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -281,7 +284,7 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
   stage.resize(); face(true); $('load').hidden = true;
   const saved = store() || {}, boot = d => {
     const s = d && d.cfg ? d : saved; if (s.cfg) for (const k in cfg) if (typeof s.cfg[k] === typeof cfg[k]) cfg[k] = s.cfg[k]; if (!LEVEL[cfg.level]) cfg.level = 'vua'; saved.moves = Array.isArray(s.moves) ? s.moves : [];
-    sync(); rebuild(); face(true); if (d && d.started) begin(d.moves); else { $('resume').hidden = !(saved.moves.length && s.started && !new XQ.Game(saved.moves).result); open('menu'); }
+    sync(); if (cfg.gfx !== 'auto') stage.quality(cfg.gfx); Music.set(cfg.music, cfg.vol); Music.load().then(sync); rebuild(); face(true); if (d && d.started) begin(d.moves); else { $('resume').hidden = !(saved.moves.length && s.started && !new XQ.Game(saved.moves).result); open('menu'); }
     requestAnimationFrame(frame);
   };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(state); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

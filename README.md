@@ -28,3 +28,8 @@ Game cờ tướng 3D chạy trên trình duyệt. Mỗi quân là một pho tư
 - `vendor/three.min.js`: Three.js r160 (giấy phép MIT)
 
 Kiểm thử luật và AI: `node test/engine.test.js`
+
+## Phong cảnh và nhạc nền
+
+- `js/stage.js` dựng cảnh mộng: trăng, cực quang, biển mây, đảo bay, thác nước, hoa phát sáng, thiên đăng, đàn hạc. Cài đặt **Đồ họa** có ba mức: Tự động, Siêu nét, Nhẹ.
+- `js/music.js` tổng hợp khúc cổ cầm và tiêu nguyên bản, không dùng tệp ghi âm. Người chơi có thể chọn tệp nhạc riêng; tệp chỉ nằm trong trình duyệt của họ.
