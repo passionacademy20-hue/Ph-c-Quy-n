@@ -48,10 +48,32 @@ export function score(it) {
 // Giá tính theo cấp nhân vật (nếu cao hơn cấp món đồ) vì cấp cường hóa được kế thừa khi thay đồ.
 let costLv = 1; export const setCostLv = l => { costLv = l; };
 export const enhCost = it => Math.ceil(14 * S(Math.max(costLv, it.lv)) * Math.pow(1 + it.p, 1.55));
-export const ascCost = it => Math.ceil(10 * Math.pow(it.t + 1, 1.7));
+export const ascCost = it => Math.ceil(it.god ? 24 * Math.pow(it.t - 5, 1.5) : 10 * Math.pow(it.t + 1, 1.7));
 export const sellVal = it => Math.ceil(6 * S(it.lv) * (1 + it.t * .8) + (it.p ? 14 * S(it.lv) * Math.pow(it.p, 2.4) * .2 : 0));
 export function ascend(it) { it.t++; if (it.a.length < 5) addAff(it); }
 export function statLines(it) {
   const s = itemStats(it), o = []; if (s.atk) o.push(['Công', '+' + fmt(s.atk)]); if (s.hp) o.push(['Máu', '+' + fmt(s.hp)]); if (s.def) o.push(['Thủ', '+' + fmt(s.def)]);
   for (const a of it.a) o.push([AFF[a[0]][0], '+' + pct(affVal(it, a))]); return o;
 }
+
+// ---------- Thần khí: sở hữu vĩnh viễn, cấp luôn theo nhân vật ----------
+export const GODS = {
+  thuanthien: { n: 'Thuận Thiên Kiếm', slot: 'weapon', kind: 'kiem', c: '#ffc93a', fx: 'Kiếm khí vàng xuyên mọi kẻ địch phía trước', a: ['atkP', 'crit', 'cdmg', 'leech', 'spd'], lore: 'Gươm báu Long Vương cho Lê Lợi mượn, hoàn lại ở hồ Gươm.' },
+  auco: { n: 'Kiếm Tiên Âu Cơ', slot: 'weapon', kind: 'kiem', c: '#ff7ac8', fx: 'Gọi phượng hoàng bay xuyên trận, mỗi lần hồi 4% máu', a: ['atkP', 'leech', 'spd', 'cdr', 'hpP'], lore: 'Rèn từ lông tiên của mẹ Âu Cơ.' },
+  thachsanh: { n: 'Rìu Thần Thạch Sanh', slot: 'weapon', kind: 'riu', c: '#ff8a2a', fx: 'Bổ nứt đất, đá nhọn trồi lên thành hàng', a: ['atkP', 'cdmg', 'leech', 'hpP', 'crit'], lore: 'Chiếc rìu đã hạ Chằn Tinh và Đại Bàng.' },
+  loicong: { n: 'Búa Thiên Lôi', slot: 'weapon', kind: 'riu', c: '#6aa8ff', fx: 'Giáng sét xuống nhiều kẻ địch cùng lúc', a: ['atkP', 'chain', 'crit', 'cdmg', 'cdr'], lore: 'Lưỡi búa của Thần Sấm rơi xuống trần gian.' },
+  phudong: { n: 'Roi Sắt Phù Đổng', slot: 'weapon', kind: 'giao', c: '#ff5030', fx: 'Dựng ba cột lửa thiêu đốt phía trước', a: ['atkP', 'burn', 'hpP', 'cdmg', 'spd'], lore: 'Roi sắt Thánh Gióng dùng đánh giặc Ân.' },
+  thuytinh: { n: 'Đinh Ba Thủy Tinh', slot: 'weapon', kind: 'giao', c: '#3ac8ff', fx: 'Băng nhọn mọc quanh người, làm chậm kẻ địch', a: ['atkP', 'frost', 'crit', 'cdr', 'hpP'], lore: 'Vũ khí Thủy Tinh dâng nước đánh Sơn Tinh.' },
+  kimquy: { n: 'Nỏ Thần Kim Quy', slot: 'weapon', kind: 'no', c: '#2af0c0', fx: 'Mười mũi tên tự tìm mục tiêu', a: ['atkP', 'spd', 'crit', 'cdmg', 'chain'], lore: 'Lẫy nỏ làm từ móng Rùa Vàng, một phát ngàn tên.' },
+  longquan: { n: 'Nỏ Lạc Long Quân', slot: 'weapon', kind: 'no', c: '#8aff4a', fx: 'Bắn ra rồng xanh cắn xé liên tục', a: ['atkP', 'crit', 'leech', 'burn', 'spd'], lore: 'Cánh nỏ uốn từ sừng Rồng tổ.' },
+  mu: { n: 'Mũ Lông Chim Hùng Vương', slot: 'helm', c: '#ffc93a', fx: 'Vòng hào quang trống đồng sau lưng', a: ['hpP', 'crit', 'cdr', 'atkP', 'gold'], lore: 'Mười ba lông chim Lạc của vua dựng nước.' },
+  giap: { n: 'Giáp Sắt Phù Đổng', slot: 'armor', c: '#ff7a3a', fx: 'Mọc đôi cánh thần', a: ['hpP', 'leech', 'cdmg', 'atkP', 'frost'], lore: 'Bộ giáp cả làng Gióng góp sắt để rèn.' },
+  hai: { n: 'Hài Vạn Dặm', slot: 'boots', c: '#5af0ff', fx: 'Chạy nhanh hơn 20%', a: ['spd', 'hpP', 'cdr', 'crit', 'gold'], lore: 'Một bước đi vạn dặm.' },
+  nhan: { n: 'Nhẫn Ngọc Mỵ Châu', slot: 'ring', c: '#ff9ae0', fx: 'Tích linh khí Hóa Thần nhanh gấp rưỡi', a: ['crit', 'cdmg', 'atkP', 'leech', 'chain'], lore: 'Ngọc trai kết từ giọt nước mắt.' },
+  trung: { n: 'Trứng Rồng Trăm Con', slot: 'charm', c: '#9aff7a', fx: 'Hóa Thần kéo dài thêm 5 giây', a: ['atkP', 'hpP', 'cdr', 'burn', 'spd'], lore: 'Một trong trăm trứng của Âu Cơ chưa nở.' },
+};
+export const makeGod = k => ({ id: ++uid, god: k, slot: GODS[k].slot, kind: GODS[k].kind, n: GODS[k].n, lv: 1, t: 6, p: 0, q: 1.35, a: GODS[k].a.map(x => [x, 1]) });
+export const colOf = it => it?.god ? GODS[it.god].c : tierCol(it?.t || 0);
+export const nameOf = it => it.god ? 'Thần Khí' + (it.t > 6 ? ' ★' + (it.t - 6) : '') : tierName(it.t);
+export const nextName = it => it.god ? 'Thần Khí ★' + (it.t - 5) : tierName(it.t + 1);
+export const sealCost = own => Math.min(8, 1 + own);

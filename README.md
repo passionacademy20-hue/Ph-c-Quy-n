@@ -21,6 +21,15 @@ Cần chạy qua máy chủ web (không mở trực tiếp tệp `index.html`). 
 | Lộn né (miễn sát thương) | Nút mũi tên vòng | Shift / K |
 | Khiêu chiến trùm | Nút hiện khi đứng ở đền | F |
 | Trang bị | Biểu tượng túi | B |
+| Thần khí | Biểu tượng ngôi sao | G |
+| Hóa Thần | Nút sao lớn, khi vòng linh khí đầy | 4 / R |
+
+## Thần khí
+
+- 13 món: 8 thần binh (mỗi món một đòn riêng) và 5 món mặc kèm. Mở bằng **Ấn Thần**, nhận mỗi khi khai thông một đền lần đầu, từ thành tựu và quà ngày thứ 7.
+- Sở hữu vĩnh viễn, cấp luôn bằng cấp nhân vật nên không lỗi thời, chỉ cần cường hóa và thức tỉnh. Ô đã có thần khí thì đồ nhặt được tự đổi ra vàng.
+- Cầm thần binh thì không thể tử trận: hết máu sẽ tự Hóa Thần và hồi đầy. Bù lại trùm có gấp 6 lần máu và mỗi đòn trừ tối đa 4% máu trùm (`summonBoss`, `hurt` trong `js/main.js`).
+- Thêm 4 linh thú, quà mỗi ngày và thành tựu không giới hạn.
 
 ## Những thứ không có giới hạn
 
@@ -36,13 +45,13 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | Tệp | Nội dung |
 |---|---|
 | `js/util.js` | Ngẫu nhiên theo seed và **công thức cân bằng** (`mobHp`, `mobDmg`, `xpNeed`, ...) |
-| `js/items.js` | Trang bị: phẩm chất, thuộc tính, giá nâng cấp |
+| `js/items.js` | Trang bị: phẩm chất, thuộc tính, giá nâng cấp; danh sách thần khí `GODS` |
 | `js/world.js` | Vùng đất, hồ, đường mòn, cây cối, đền |
 | `js/models.js` | Nhân vật, quái, trùm và hoạt ảnh |
 | `js/gfx.js` | Renderer, bloom, hạt, vệt chém, vòng cảnh báo |
 | `js/main.js` | Vòng lặp, chiến đấu, AI, tự động, lưu game |
 | `js/ui.js` | HUD, bảng nâng cấp, điều khiển |
-| `js/audio.js` | Hiệu ứng và nhạc ngũ cung tự sinh |
+| `js/audio.js` | Nhạc cụ tổng hợp, 10 bản nhạc nền theo vùng đất và trùm, hiệu ứng |
 
 Tiến trình lưu trong trình duyệt (`localStorage`, khóa `lachong_v1`); dùng "Mã lưu" trong Cài đặt để chuyển máy.
 
