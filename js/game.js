@@ -8,7 +8,7 @@
   const cfg = { mode: 'may', level: 'vua', side: '1', label: 'viet', speed: '1', cine: !calm, sound: true, gfx: 'auto', music: 'cam', vol: .6 };
   let game = new XQ.Game(), units = Array(90).fill(null), sel = -1, busy = false, started = false, cursor = -1, now = 0, hintMove = -1, moveList = [];
   const store = v => { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEY) || '{}'); localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { return {}; } };
-  const state = () => ({ cfg: { ...cfg }, moves: game.log.map(e => e.m), started });
+  const state = () => ({ cfg: { ...cfg }, moves: game.log.map(e => e.m), started, quit: game.quit || null });
   const save = () => store(state());
 
   // ---------- Nhịp thời gian: tween chạy theo đồng hồ trận đánh, có quay chậm ----------
@@ -185,6 +185,22 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
   }
   async function kick() { if (!game.result && !human() && started) { busy = true; refresh(); const r = await ask(LEVEL[cfg.level]); await wait(.3); play(r.move); } }
 
+  // ---------- Đầu hàng, xin hòa ----------
+  const DRAW = { thua: 120, can: 40 }; // máy nhận hòa khi kém hơn một Tốt, hoặc khi cân bằng từ hiệp 30
+  let noDraw = -99; const can = () => started && !busy && human();
+  function hoi(t, p, yes, no, fn) { $('askT').textContent = t; $('askP').textContent = p; $('yes').textContent = yes; $('yes').hidden = !fn; $('no').textContent = no; $('yes').onclick = () => { open(null); if (can()) fn(); }; open('ask'); $('no').focus({ preventScroll: true }); }
+  async function endBy(res) { busy = true; select(-1); put(hA, -1); put(hB, -1); game.result = game.quit = res; save(); refresh(); await finale(res); }
+  function resign() { if (!can()) return; const s = game.turn; hoi('Đầu hàng?', cfg.mode === 'may' ? 'Ván này sẽ tính là bạn thua.' : `Quân ${SIDE[s]} sẽ thua ván này.`, 'Đầu hàng', 'Đánh tiếp', () => endBy({ win: -s, why: cfg.mode === 'may' ? 'Bạn đã đầu hàng' : `Quân ${SIDE[s]} đầu hàng` })); }
+  async function xinHoa() {
+    if (!can()) return; const s = game.turn, hoa = { win: 0, why: 'Hai bên đồng ý hòa' };
+    if (cfg.mode === 'hai') return hoi(`Quân ${SIDE[s]} xin hòa`, `Quân ${SIDE[-s]} có đồng ý hòa không?`, 'Đồng ý hòa', 'Từ chối, đánh tiếp', () => endBy(hoa));
+    const n = game.log.length, left = Math.ceil((noDraw + 10 - n) / 2); if (left > 0) return hoi('Chưa xin hòa lại được', `Máy vừa từ chối. Bạn đánh thêm ${left} nước nữa rồi hãy xin lại.`, '', 'Đánh tiếp');
+    busy = true; refresh(); $('turn').textContent = 'Máy đang cân nhắc'; const g = game, r = await ask({ ms: 900 }); if (g !== game || n !== game.log.length) return; busy = false; refresh();
+    const ai = -r.score; // thế trận theo phía máy
+    if (ai <= -DRAW.thua || (ai <= DRAW.can && n >= 60)) return endBy(hoa);
+    noDraw = n; hoi('Máy từ chối hòa', ai > DRAW.can ? 'Máy thấy mình đang có lợi thế.' : 'Thế trận còn cân bằng, máy muốn đánh tiếp. Từ hiệp 30, máy dễ nhận hòa hơn.', '', 'Đánh tiếp');
+  }
+
   // ---------- Máy tính nghĩ trong Web Worker ----------
   let worker, job = 0, pend = null;
   function stopAI() { job++; if (pend && worker) { worker.terminate(); worker = null; } pend = null; }
@@ -204,15 +220,15 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
   function refresh() {
     const r = game.result; $('turn').textContent = r ? (r.win ? `Quân ${SIDE[r.win]} thắng` : 'Hòa cờ') : !started ? 'Sẵn sàng' : cfg.mode === 'may' ? (human() ? 'Đến lượt bạn' : 'Máy đang tính') : `Lượt quân ${SIDE[game.turn]}`; $('turn').dataset.s = game.turn;
     for (const s of [1, -1]) { const l = game.log.filter(e => e.cap && e.side === s).map(e => e.cap).sort((a, b) => [0, 9, 3, 2, 5, 7, 4, 1][Math.abs(b)] - [0, 9, 3, 2, 5, 7, 4, 1][Math.abs(a)]), n = new Map(); l.forEach(p => n.set(p, (n.get(p) || 0) + 1)); $(s > 0 ? 'capR' : 'capB').innerHTML = [...n].map(([p, k]) => `<span>${chip(p)}${k > 1 ? `<b>${k}</b>` : ''}</span>`).join('') || '<em>Chưa hạ quân nào</em>'; $(s > 0 ? 'plR' : 'plB').classList.toggle('on', started && !r && game.turn === s); }
-    $('undo').disabled = !game.log.length || cfg.mode === 'xem'; $('hint').disabled = busy || !human();
+    $('undo').disabled = !(game.log.length || game.quit) || cfg.mode === 'xem'; $('hint').disabled = $('resign').disabled = $('draw').disabled = busy || !human();
     const rows = []; game.log.forEach((e, i) => { if (i % 2 === 0) rows.push([e.text + (e.check ? ' +' : '')]); else rows[rows.length - 1].push(e.text + (e.check ? ' +' : '')); });
     $('log').innerHTML = rows.map(x => `<li><span>${x[0]}</span><span>${x[1] || ''}</span></li>`).join('') || '<li class="nil">Chưa có nước đi nào.</li>'; $('log').scrollTop = 1e6;
   }
   function banner(s, side) { const b = $('banner'); b.textContent = s; b.dataset.s = side; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-  const dlg = ['menu', 'end', 'set', 'rec']; function open(id) { dlg.forEach(d => ($(d).hidden = d !== id)); const e = id && $(id).querySelector('button,input'); if (e) e.focus({ preventScroll: true }); }
+  const dlg = ['menu', 'end', 'set', 'rec', 'ask']; function open(id) { dlg.forEach(d => ($(d).hidden = d !== id)); const e = id && $(id).querySelector('button:not([hidden]),input'); if (e) e.focus({ preventScroll: true }); }
   function sync() { document.querySelectorAll('[data-k] button').forEach(b => { const v = cfg[b.parentElement.dataset.k]; b.setAttribute('aria-pressed', String(v) === b.value); }); $('rowLv').hidden = cfg.mode === 'hai'; $('rowSd').hidden = cfg.mode !== 'may'; Sound.on = cfg.sound; $('vol').value = cfg.vol * 100; $('ownName').textContent = Music.name ? 'Tệp đang có: ' + Music.name : 'Chưa có tệp nào. Tệp bạn chọn chỉ lưu trong trình duyệt này.'; }
   const face = snap => { stage.view.taz = cfg.mode === 'may' && cfg.side === '-1' ? PI : 0; stage.view.tph = !started ? 1.3 : stage.view.tall ? .5 : .84; stage.view.tz = started ? 1 : .8; if (snap) { stage.view.az = stage.view.taz; stage.view.ph = stage.view.tph; } };
-  function begin(moves) { game = new XQ.Game(moves); started = true; rebuild(); marks(); face(); open(null); save(); kick(); }
+  function begin(moves, quit) { game = new XQ.Game(moves); if (quit && !game.result) game.result = game.quit = quit; noDraw = -99; started = true; rebuild(); marks(); face(); open(null); save(); kick(); }
   function marks() { const e = game.log[game.log.length - 1]; put(from, e ? (e.m / 90) | 0 : -1); put(to, e ? e.m % 90 : -1); put(chkM, e && e.check ? game.b.indexOf(game.turn) : -1); put(hA, -1); put(hB, -1); }
 
   document.querySelectorAll('[data-k]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Sound.init(); const k = g.dataset.k; cfg[k] = b.value === 'true' ? true : b.value === 'false' ? false : b.value; sync(); if (k === 'label') units.forEach(u => u && retag(u)); if (k === 'sound' && cfg.sound) Sound.play('select'); if (k === 'gfx') stage.quality(cfg.gfx); if (k === 'music') { if (cfg.music === 'rieng' && !Music.name) $('own').click(); Music.set(cfg.music, cfg.vol); } save(); }));
@@ -223,8 +239,9 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
   $('again').onclick = () => begin(); $('toMenu').onclick = $('new').onclick = () => { $('resume').hidden = true; $('back').hidden = !started; open('menu'); };
   $('back').onclick = () => open(null); document.querySelectorAll('.x').forEach(b => (b.onclick = () => open(null)));
   $('gear').onclick = () => open($('set').hidden ? 'set' : null); $('list').onclick = () => open($('rec').hidden ? 'rec' : null);
+  $('resign').onclick = resign; $('draw').onclick = xinHoa; $('no').onclick = () => open(null);
   $('cam').onclick = () => { const v = stage.view; v.mode = ((v.mode || 0) + 1) % 4; const z = cfg.mode === 'may' && cfg.side === '-1' ? PI : 0; v.taz = z + [0, .75, 0, PI][v.mode]; v.tph = [v.tall ? .5 : .84, 1.32, .06, v.tall ? .5 : .84][v.mode]; v.tz = [1, .8, .95, 1][v.mode]; };
-  $('undo').onclick = () => { if (!game.log.length) return; do game.undo(); while (cfg.mode === 'may' && game.log.length && game.turn !== +cfg.side); rebuild(); marks(); open(null); save(); refresh(); kick(); };
+  $('undo').onclick = () => { if (!game.log.length && !game.quit) return; noDraw = -99; if (game.quit) game.quit = game.result = null; else do game.undo(); while (cfg.mode === 'may' && game.log.length && game.turn !== +cfg.side); rebuild(); marks(); open(null); save(); refresh(); kick(); };
   $('hint').onclick = async () => { if (busy || !human()) return; const n = game.log.length; $('hint').disabled = true; $('turn').textContent = 'Quân sư đang tính'; const r = await ask({ ms: 1100 }); if (n !== game.log.length || busy) return; refresh(); put(hA, (r.move / 90) | 0); put(hB, r.move % 90); $('turn').textContent = XQ.notation(game.b, r.move); };
 
   // ---------- Chạm, chuột, phím ----------
@@ -284,7 +301,7 @@ const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s
   stage.resize(); face(true); $('load').hidden = true;
   const saved = store() || {}, boot = d => {
     const s = d && d.cfg ? d : saved; if (s.cfg) for (const k in cfg) if (typeof s.cfg[k] === typeof cfg[k]) cfg[k] = s.cfg[k]; if (!LEVEL[cfg.level]) cfg.level = 'vua'; saved.moves = Array.isArray(s.moves) ? s.moves : [];
-    sync(); if (cfg.gfx !== 'auto') stage.quality(cfg.gfx); Music.set(cfg.music, cfg.vol); Music.load().then(sync); rebuild(); face(true); if (d && d.started) begin(d.moves); else { $('resume').hidden = !(saved.moves.length && s.started && !new XQ.Game(saved.moves).result); open('menu'); }
+    sync(); if (cfg.gfx !== 'auto') stage.quality(cfg.gfx); Music.set(cfg.music, cfg.vol); Music.load().then(sync); rebuild(); face(true); if (d && d.started) begin(d.moves, d.quit); else { $('resume').hidden = !(saved.moves.length && s.started && !s.quit && !new XQ.Game(saved.moves).result); open('menu'); }
     requestAnimationFrame(frame);
   };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(state); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

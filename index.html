@@ -22,7 +22,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #banner{position:absolute;left:0;right:0;top:19%;text-align:center;pointer-events:none;opacity:0;font:700 clamp(38px,8vw,82px)/1.1 Charm,"Times New Roman",serif;color:#fff;text-shadow:0 3px 0 var(--lac2),0 0 26px var(--lac),0 0 60px var(--lac)}#banner[data-s="-1"]{text-shadow:0 3px 0 #111a40,0 0 26px #2247b5,0 0 60px #2247b5}
 #banner.go{animation:b 1.9s both}@keyframes b{0%{opacity:0;transform:scale(1.9)}12%{opacity:1;transform:scale(1)}72%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.08)}}
 .dlg{position:absolute;overflow-y:auto;background:var(--teal);border-radius:20px;padding:24px;max-height:calc(100% - 32px)}
-#menu,#end{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px))}#set,#rec{right:16px;top:16px;width:min(330px,calc(100% - 32px));max-height:calc(100% - 116px)}
+#menu,#end,#ask{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px))}#set,#rec{right:16px;top:16px;width:min(330px,calc(100% - 32px));max-height:calc(100% - 116px)}
 #menu h1{font-size:clamp(40px,9vw,52px)}.dlg h2{font-size:34px}.dlg>p{margin:12px 0 16px;color:#d8efec}.row{margin-top:14px}.row>span{display:block;font-weight:600;margin-bottom:6px}
 .seg{display:flex;gap:4px;background:var(--teal2);border-radius:12px;padding:4px}.seg button{flex:1;padding:0 6px;font-size:15px;font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:#0a2c33}
 .go1{display:block;width:100%;margin-top:18px;min-height:54px;font-weight:800;font-size:18px;background:var(--lac)}.go1:hover{background:#c52a1c}.go2{display:block;width:100%;margin-top:8px;font-weight:600;background:#17545e}
@@ -30,8 +30,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #log{list-style:none;counter-reset:n;margin:10px 0 0;padding:0;max-height:52vh;overflow-y:auto}#log li{counter-increment:n;display:grid;grid-template-columns:2em 1fr 1fr;gap:6px;padding:5px 0;font-size:15px}#log li:before{content:counter(n);opacity:.7}#log li.nil{display:block}#log li.nil:before{content:none}#log span+span{color:var(--ice)}
 .vol{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;white-space:nowrap}.vol input{flex:1;height:32px;accent-color:var(--gold)}small{display:block;margin-top:6px;font-size:13px;color:#d8efec;overflow-wrap:anywhere}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#3b3a68;z-index:5}#load h1{font-size:52px}
-@media(max-width:640px){#turn{top:auto;bottom:88px;left:auto;right:8px;transform:none;padding:7px 14px;font-size:15px}.pl{left:8px;padding:6px 11px 7px;max-width:calc(100% - 16px)}#plB{top:8px}#plR{bottom:88px;max-width:calc(100% - 180px)}nav{bottom:8px;width:calc(100% - 16px)}nav button{flex:1;min-width:0;padding:4px 0}#set,#rec{right:8px;top:8px}.dlg{padding:20px}}
-@media(max-height:560px){#plR{bottom:16px;max-width:calc(50% - 250px)}#menu .row{margin-top:8px}}
+@media(max-width:640px){#turn{top:auto;bottom:136px;left:auto;right:8px;transform:none;padding:7px 14px;font-size:15px}.pl{left:8px;padding:6px 11px 7px;max-width:calc(100% - 16px)}#plB{top:8px}#plR{bottom:136px;max-width:calc(100% - 180px)}nav{bottom:8px;width:calc(100% - 16px);display:grid;grid-template-columns:repeat(4,1fr)}nav button{min-width:0;min-height:54px;padding:4px 0}#set,#rec{right:8px;top:8px}.dlg{padding:20px}}
+@media(max-height:560px){#plR{bottom:16px;max-width:calc(50% - 330px)}#menu .row{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){#banner.go{animation:c 1.9s both}@keyframes c{0%,80%{opacity:1}100%{opacity:0}}.pl{transition:none}}
 </style></head><body>
 <main>
@@ -40,9 +40,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <section class="pl" id="plR"><strong>Quân Đỏ đã hạ</strong><div id="capR"></div></section>
 <p id="turn" role="status"></p><p id="banner" role="status"></p>
 <nav aria-label="Điều khiển">
-<button id="new"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg>Ván mới</button>
+<button id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ván mới</button>
 <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 8"/></svg>Đi lại</button>
 <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 15a6.5 6.5 0 1 1 8 0z"/></svg>Gợi ý</button>
+<button id="draw"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>Xin hòa</button>
+<button id="resign"><svg viewBox="0 0 24 24"><path d="M6 21V3M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0"/></svg>Đầu hàng</button>
 <button id="cam"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg>Góc nhìn</button>
 <button id="list"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Nước đi</button>
 <button id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Cài đặt</button>
@@ -53,6 +55,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <div class="row" id="rowSd"><span>Bạn cầm quân</span><div class="seg" data-k="side"><button value="1">Đỏ, đi trước</button><button value="-1">Đen, đi sau</button></div></div>
 <button class="go1" id="start">Xuất quân</button><button class="go2" id="resume" hidden>Đánh tiếp ván trước</button><button class="go2" id="back" hidden>Quay lại ván đang đánh</button></section>
 <section class="dlg" id="end" hidden><h2 id="endT"></h2><p id="endP"></p><button class="go1" id="again">Đánh ván nữa</button><button class="go2" id="toMenu">Đổi kiểu trận</button><button class="go2 x2" onclick="document.getElementById('end').hidden=true">Xem lại bàn cờ</button></section>
+<section class="dlg" id="ask" role="alertdialog" aria-labelledby="askT" aria-describedby="askP" hidden><h2 id="askT"></h2><p id="askP"></p><button class="go1" id="yes"></button><button class="go2" id="no"></button></section>
 <section class="dlg" id="set" hidden><div class="hd"><h2>Cài đặt</h2><button class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="row"><span>Tên trên đầu quân</span><div class="seg" data-k="label"><button value="viet">Chữ Việt</button><button value="han">Chữ Hán</button><button value="tat">Tắt</button></div></div>
 <div class="row"><span>Tốc độ trận đánh</span><div class="seg" data-k="speed"><button value="1">Thường</button><button value="2">Nhanh</button></div></div>

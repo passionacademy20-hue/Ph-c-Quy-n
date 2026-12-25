@@ -217,6 +217,46 @@ const makeStage = (canvas) => {
     const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return; w = r.width; h = r.height; R.setPixelRatio(ratio); R.setSize(w, h, false); const off = w <= 640 ? 34 : 30; cam.aspect = w / h; cam.setViewOffset(w, h, 0, off, w, h); cam.updateProjectionMatrix();
     const t = Math.tan(cam.fov * PI / 360), a = w / h; view.tall = a < .8; fit.d = Math.max(20.5 / (2 * t) * .9 / (1 - 100 / h), 20 / (2 * t * a) + 5.5);
   }
+  // ---------- Cá chép: thân uốn trong shader; vẽ đúng chỗ ánh nhìn xuyên qua mặt nước nên đá, bờ và sen vẫn che được cá ----------
+  const koiG = (() => { const v = [], nm = [], pt = [], ix = [], S = 26, C = 12, wid = s => .115 * Math.pow(Math.sin(Math.min(1, s * 1.02 + .035) ** .62 * PI), .85) * (1 - s * .12) + .012;
+    const add = (x, y, z, a, b, c, k) => { v.push(x, y, z); nm.push(a, b, c); pt.push(k); return pt.length - 1; };
+    for (let i = 0; i <= S; i++) { const s = i / S, r = wid(s); for (let j = 0; j <= C; j++) { const a = j / C * PI * 2; add(Math.sin(a) * r, Math.cos(a) * r * 1.05, .5 - s, Math.sin(a), Math.cos(a), 0, 0); } }
+    for (let i = 0; i < S; i++) for (let j = 0; j < C; j++) { const a = i * (C + 1) + j, b = a + C + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+    const fin = pts => { const o = pts.map(q => add(q[0], q[1], q[2], 0, 1, 0, q[3])); for (let i = 1; i < o.length - 1; i++) ix.push(o[0], o[i], o[i + 1]); };
+    for (const d of [1, -1]) { fin([[0, .01, -.46, .3], [.02 * d, .012, -.5, .3], [.10 * d, .01, -.64, .7], [.15 * d, 0, -.80, 1], [.09 * d, 0, -.78, 1], [.03 * d, .01, -.68, .8], [0, .01, -.62, .7]]); fin([[.085 * d, -.02, .27, .3], [.17 * d, -.03, .27, .7], [.25 * d, -.04, .19, 1], [.24 * d, -.04, .12, 1], [.16 * d, -.03, .13, .8], [.09 * d, -.02, .19, .3]]); fin([[.06 * d, -.03, -.12, .3], [.13 * d, -.04, -.17, 1], [.10 * d, -.04, -.24, 1], [.05 * d, -.03, -.19, .3]]); }
+    fin([[0, .125, .16, .3], [.012, .15, .0, .8], [.006, .12, -.2, .8], [-.006, .12, -.2, .8], [-.012, .15, 0, .8]]);
+    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nm, 3)); g.setAttribute('fin', new T.Float32BufferAttribute(pt, 1)); g.setIndex(ix); return g; })();
+  function koi(list, top, lift, song) { const g = new T.InstancedBufferGeometry(); g.index = koiG.index; Object.assign(g.attributes, koiG.attributes); g.instanceCount = list.length; g.setAttribute('a', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute('b', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(q => q.slice(4))), 4));
+    const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: true, uniforms: { t: clock }, defines: song ? { SONG: 1 } : {},
+      vertexShader: `attribute float fin; attribute vec4 a,b; uniform float t; varying vec3 q,nn; varying vec4 k; varying float s0; /* a: tâm x, z, bán kính, pha; b: tốc độ, cỡ, độ sâu, hạt giống */
+        void main(){ q=position; nn=normal; float T=t*b.x+a.w, back=.5-position.z, w=t*(3.2+4.*abs(b.x))+b.w*40.; vec3 p=position; float sw=(.012+.085*back*back)*sin(w-back*4.6); p.x+=sw; if(fin>.0&&position.z>.05) p.y+=sin(w*.5)*.03*fin; p*=b.y;
+        vec2 c,d;
+        #ifdef SONG
+          float L=21., x=mod(a.w+t*b.x,L)-L*.5; c=vec2(x,a.x+a.y*sin(x*a.z+b.w*20.)); d=normalize(vec2(1.,a.y*a.z*cos(x*a.z+b.w*20.))*sign(b.x)); k.x=smoothstep(8.75,8.1,abs(x));
+        #else
+          float r=a.z*(1.+.05*sin(T*3.+b.w*9.)); c=a.xy+vec2(sin(T),cos(T))*r; d=normalize(vec2(cos(T),-sin(T))*sign(b.x)+vec2(sin(T),cos(T))*.15*cos(T*3.+b.w*9.)); k.x=1.;
+        #endif
+        vec3 P=vec3(c.x+d.x*p.z+d.y*p.x,${top.toFixed(3)}-b.z*(1.+.25*sin(t*.4+b.w*30.))+p.y,c.y+d.y*p.z-d.x*p.x); P.xz+=b.y*.02*vec2(sin(t*2.1+P.z*2.),cos(t*1.8+P.x*2.));
+        vec3 E=P-cameraPosition; float Y=${(top + lift).toFixed(3)}+(position.y+.2)*${(lift * .2).toFixed(4)}; vec3 Q=cameraPosition+E*((Y-cameraPosition.y)/min(E.y,-.001)); k.y=-normalize(E).y; k.z=length(E); k.w=fin; s0=b.w; gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); }`,
+      fragmentShader: `varying vec3 q,nn; varying vec4 k; varying float s0; uniform float t; ${NOISE}
+        void main(){ float s=s0*57.; float p1=smoothstep(.47,.53,n(q.xz*vec2(7.,5.5)+s)*.7+n(q.xz*15.+s)*.3), p2=smoothstep(.60,.65,n(q.xz*vec2(9.,7.)+s+31.)); float ty=fract(s0*7.31);
+          vec3 w=vec3(.97,.94,.88), o=vec3(.96,.30,.07), bl=vec3(.07,.07,.10), c=ty<.42?mix(w,o,p1):ty<.62?mix(mix(w,o,p1),bl,p2):ty<.80?mix(vec3(1.,.66,.14),vec3(1.,.82,.36),p1):mix(o,vec3(1.,.48,.12),p1);
+          vec2 sc=q.xz*vec2(46.,34.); sc.x+=step(1.,mod(sc.y,2.))*.5; float sl=length(fract(sc)-.5); float body=step(k.w,.01); c*=mix(1.,.86+.2*smoothstep(.55,.2,sl),body*step(q.z,.3)); c=mix(c,mix(w,c,.45),k.w*.8); c*=.55+.5*max(nn.y,0.);
+          float eye=smoothstep(.022,.014,length(vec2(abs(q.x)-.052,q.z-.40)))*body; c=mix(c,vec3(.03),eye);
+          float ca=pow(1.-abs(n(gl_FragCoord.xy*.0+q.xz*5.+vec2(t*.6,s))+n(q.xz*8.-vec2(t*.7,0.))-1.),7.); c+=vec3(.5,.6,.5)*ca*.35*body;
+          float al=k.x*mix(1.,.62,k.w); #ifdef SONG
+          c=mix(c,vec3(.03,.22,.28),.16); al*=.95;
+          #else
+          c=mix(c,vec3(.03,.20,.29),.26); al*=smoothstep(.10,.42,k.y)*.93*smoothstep(110.,60.,k.z);
+          #endif
+          if(al<.02) discard; gl_FragColor=vec4(c,al); }`.replace('k.w); #ifdef', 'k.w);\n          #ifdef') }));
+    m.frustumCulled = false; m.renderOrder = 2; scene.add(m); }
+  { const sea = [], song = []; // [tâm x, tâm z, bán kính, pha, vận tốc góc, cỡ, độ sâu, hạt giống]
+    for (let s = 0; s < (small ? 5 : 8); s++) { const dir = s % 2 ? 1 : -1, r0 = 33.5 + (s * 5) % 15, p0 = s * 2.4 + 3.1; for (let i = 0; i < 6; i++) sea.push([0, 0, r0 + (i % 3 - 1) * 2.6 + rn(), p0 - dir * (i * .055 + rn() * .03), dir * (.028 + s * .003), 2.5 + rn() * 1.5, .7 + rn() * .8, rn()]); }
+    for (const [x, z] of [[-10, -36], [12, -36], [-11, 36], [10, 36.5], [-38, 0], [38, 2]]) for (let i = 0; i < 4; i++) sea.push([x, z, 2.6 + i * .8, i * 1.7 + rn(), (i % 2 ? 1 : -1) * (.22 - i * .02), 2 + rn() * 1.2, .6 + rn() * .6, rn()]);
+    for (let i = 0; i < 9; i++) song.push([(i % 3 - 1) * .36, .07 + rn() * .09, .7 + rn() * .5, i * 2.35 + rn(), (i % 4 === 3 ? -1 : 1) * (.32 + rn() * .3), .52 + rn() * .24, .1, rn()]);
+    koi(sea, SEA, .42, false); koi(song, .025, .012, true); }
+
   const A = new T.Vector3(), B = new T.Vector3(), L = new T.Vector3();
   function place(dt, t) {
     const e = 1 - Math.exp(-dt * 9); view.az += (view.taz - view.az) * e; view.ph += (view.tph - view.ph) * e; view.zoom += (view.tz - view.zoom) * e;
