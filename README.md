@@ -1,1 +1,30 @@
-# Ph-c-Quy-n
+# Cờ tướng 3D
+
+Game cờ tướng 3D chạy trên trình duyệt. Mỗi quân là một nhân vật tự chạy tới ô được chọn và có đòn hạ quân riêng.
+
+**Chơi:** mở `index.html` bằng trình duyệt có WebGL. Không cần cài đặt hay build. Không có mạng vẫn chơi được, chỉ khác phông chữ.
+
+| Quân | Nhân vật | Đòn hạ quân |
+|---|---|---|
+| Tướng | Chủ soái cầm gươm | Gọi sét và cột sáng |
+| Sĩ | Quân sư quạt lông | Lốc xoáy cuốn đối thủ lên trời |
+| Tượng | Voi chiến chở kiệu | Chồm lên giẫm nứt mặt đất |
+| Mã | Kỵ binh cầm đao | Ngựa chồm, chém vòng cung |
+| Xe | Tê giác kéo chiến xa | Húc văng đối thủ rồi nổ tung |
+| Pháo | Pháo thủ và thần công đầu rồng | Bắn đạn cầu vồng qua ngòi |
+| Tốt | Lính giáo, khiên | Đâm giáo hất văng |
+
+**Chế độ:** đấu máy (dễ, vừa, khó), hai người chung máy, xem máy đấu máy. Có đi lại, gợi ý, ghi nước đi và tự lưu ván.
+
+**Luật:** đủ luật đi quân, cản mã, cản tượng, lộ mặt tướng, chiếu bí, hết nước đi là thua. Lặp thế cờ 3 lần thì hòa, riêng bên chiếu liên tục trong cả vòng lặp thì thua. 60 hiệp không ăn quân thì hòa. Chưa xét luật "trường tróc" (đuổi bắt quân liên tục).
+
+## Mã nguồn
+
+- `js/engine.js`: luật cờ và AI, chạy trong Web Worker
+- `js/pieces.js`: dựng nhân vật, dáng chạy, dáng đánh
+- `js/fx.js`: hạt, sóng xung kích, mảnh vỡ, âm thanh tổng hợp
+- `js/stage.js`: bàn cờ, bối cảnh, ánh sáng, camera
+- `js/game.js`: lượt đi, đòn đánh, điều khiển, giao diện
+- `vendor/three.min.js`: Three.js r160 (giấy phép MIT)
+
+Kiểm thử luật và AI: `node test/engine.test.js`

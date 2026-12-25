@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Cờ tướng 3D</title>
+<meta name="claude:search" content="Game cờ tướng 3D (xiangqi, Chinese chess) chơi trên trình duyệt. Mỗi quân là một nhân vật: tướng quân, quân sư, voi chiến, kỵ binh, tê giác kéo chiến xa, pháo thủ, lính giáo. Quân tự chạy tới ô được chọn và tung đòn riêng khi ăn quân. Đấu với máy ba mức, hai người chơi, hoặc xem máy đấu máy, trên bàn gỗ giữa núi lúc bình minh.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Charm:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--lac:#a81d12;--lac2:#7c120b;--ink:#fff6e6;--teal:#0d3b43;--teal2:#0a2c33;--gold:#ffd27a;--ice:#a9ecf5}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;overflow:hidden;background:#33626c;color:var(--ink);font:16px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
+main{position:relative;height:100%;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}#view:focus-visible{box-shadow:inset 0 0 0 3px var(--gold)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0 14px;border-radius:10px}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button:disabled{opacity:.42;cursor:default}
+h1,h2{font-family:Charm,"Times New Roman",serif;font-weight:700;margin:0;line-height:1.1}p{margin:0}
+.pl{position:absolute;left:16px;max-width:min(300px,calc(100% - 32px));padding:9px 14px 10px;border-radius:12px;background:var(--teal2);transition:box-shadow .25s}
+#plB{top:16px;background:#1b2550}#plR{bottom:92px;background:var(--lac2)}.pl.on{box-shadow:0 0 0 3px var(--gold)}#plB.on{box-shadow:0 0 0 3px var(--ice)}
+.pl strong{display:block;font-weight:800;font-size:15px}.pl div{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}.pl em{font-style:normal;font-size:13px;opacity:.8}.pl span{display:inline-flex;align-items:center;gap:3px}.pl b{font-size:13px}
+i{font-style:normal;font-weight:800;font-size:13px;padding:1px 8px;border-radius:99px;color:#fff}i.r{background:#c52a1c;box-shadow:inset 0 0 0 1px var(--gold)}i.b{background:#2c3a74;box-shadow:inset 0 0 0 1px var(--ice)}
+#turn{position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:9px 20px;border-radius:99px;font-weight:800;background:var(--lac);white-space:nowrap}#turn[data-s="-1"]{background:#1b2550}
+nav{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;padding:5px;border-radius:16px;background:var(--teal);max-width:calc(100% - 16px)}
+nav button{display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:600;min-width:74px;min-height:56px;padding:4px 6px;white-space:nowrap}nav button:hover:not(:disabled){background:#17545e}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#banner{position:absolute;left:0;right:0;top:19%;text-align:center;pointer-events:none;opacity:0;font:700 clamp(38px,8vw,82px)/1.1 Charm,"Times New Roman",serif;color:#fff;text-shadow:0 3px 0 var(--lac2),0 0 26px var(--lac),0 0 60px var(--lac)}#banner[data-s="-1"]{text-shadow:0 3px 0 #111a40,0 0 26px #2247b5,0 0 60px #2247b5}
+#banner.go{animation:b 1.9s both}@keyframes b{0%{opacity:0;transform:scale(1.9)}12%{opacity:1;transform:scale(1)}72%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.08)}}
+.dlg{position:absolute;overflow-y:auto;background:var(--teal);border-radius:20px;padding:24px;max-height:calc(100% - 32px)}
+#menu,#end{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px))}#set,#rec{right:16px;top:16px;width:min(330px,calc(100% - 32px));max-height:calc(100% - 116px)}
+#menu h1{font-size:clamp(40px,9vw,52px)}.dlg h2{font-size:34px}.dlg>p{margin:12px 0 16px;color:#d8efec}.row{margin-top:14px}.row>span{display:block;font-weight:600;margin-bottom:6px}
+.seg{display:flex;gap:4px;background:var(--teal2);border-radius:12px;padding:4px}.seg button{flex:1;padding:0 6px;font-size:15px;font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:#0a2c33}
+.go1{display:block;width:100%;margin-top:18px;min-height:54px;font-weight:800;font-size:18px;background:var(--lac)}.go1:hover{background:#c52a1c}.go2{display:block;width:100%;margin-top:8px;font-weight:600;background:#17545e}
+.hd{display:flex;justify-content:space-between;align-items:center}.x{width:44px;padding:0;display:grid;place-items:center}
+#log{list-style:none;counter-reset:n;margin:10px 0 0;padding:0;max-height:52vh;overflow-y:auto}#log li{counter-increment:n;display:grid;grid-template-columns:2em 1fr 1fr;gap:6px;padding:5px 0;font-size:15px}#log li:before{content:counter(n);opacity:.7}#log li.nil{display:block}#log li.nil:before{content:none}#log span+span{color:var(--ice)}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#33626c;z-index:5}#load h1{font-size:52px}
+@media(max-width:640px){#turn{top:auto;bottom:88px;left:auto;right:8px;transform:none;padding:7px 14px;font-size:15px}.pl{left:8px;padding:6px 11px 7px;max-width:calc(100% - 16px)}#plB{top:8px}#plR{bottom:88px;max-width:calc(100% - 180px)}nav{bottom:8px;width:calc(100% - 16px)}nav button{flex:1;min-width:0;padding:4px 0}#set,#rec{right:8px;top:8px}.dlg{padding:20px}}
+@media(max-height:560px){#plR{bottom:16px;max-width:calc(50% - 250px)}#menu .row{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){#banner.go{animation:c 1.9s both}@keyframes c{0%,80%{opacity:1}100%{opacity:0}}.pl{transition:none}}
+</style></head><body>
+<main>
+<canvas id="view" tabindex="0" aria-label="Bàn cờ tướng 3D. Dùng phím mũi tên để chọn ô, Enter để chọn quân và đi."></canvas>
+<section class="pl" id="plB"><strong>Quân Đen đã hạ</strong><div id="capB"></div></section>
+<section class="pl" id="plR"><strong>Quân Đỏ đã hạ</strong><div id="capR"></div></section>
+<p id="turn" role="status"></p><p id="banner" role="status"></p>
+<nav aria-label="Điều khiển">
+<button id="new"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg>Ván mới</button>
+<button id="undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 8"/></svg>Đi lại</button>
+<button id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 15a6.5 6.5 0 1 1 8 0z"/></svg>Gợi ý</button>
+<button id="cam"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg>Góc nhìn</button>
+<button id="list"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Nước đi</button>
+<button id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Cài đặt</button>
+</nav>
+<section class="dlg" id="menu" hidden><h1>Cờ tướng 3D</h1><p>Chạm quân để chọn, chạm ô sáng để xuất kích. Kéo để xoay bàn, chụm hoặc lăn chuột để phóng.</p>
+<div class="row"><span>Kiểu trận</span><div class="seg" data-k="mode"><button value="may">Đấu máy</button><button value="hai">Hai người</button><button value="xem">Xem máy đấu</button></div></div>
+<div class="row" id="rowLv"><span>Sức máy</span><div class="seg" data-k="level"><button value="de">Dễ</button><button value="vua">Vừa</button><button value="kho">Khó</button></div></div>
+<div class="row" id="rowSd"><span>Bạn cầm quân</span><div class="seg" data-k="side"><button value="1">Đỏ, đi trước</button><button value="-1">Đen, đi sau</button></div></div>
+<button class="go1" id="start">Xuất quân</button><button class="go2" id="resume" hidden>Đánh tiếp ván trước</button><button class="go2" id="back" hidden>Quay lại ván đang đánh</button></section>
+<section class="dlg" id="end" hidden><h2 id="endT"></h2><p id="endP"></p><button class="go1" id="again">Đánh ván nữa</button><button class="go2" id="toMenu">Đổi kiểu trận</button><button class="go2 x2" onclick="document.getElementById('end').hidden=true">Xem lại bàn cờ</button></section>
+<section class="dlg" id="set" hidden><div class="hd"><h2>Cài đặt</h2><button class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div class="row"><span>Tên trên đầu quân</span><div class="seg" data-k="label"><button value="viet">Chữ Việt</button><button value="han">Chữ Hán</button><button value="tat">Tắt</button></div></div>
+<div class="row"><span>Tốc độ trận đánh</span><div class="seg" data-k="speed"><button value="1">Thường</button><button value="2">Nhanh</button></div></div>
+<div class="row"><span>Camera cận cảnh khi ăn quân</span><div class="seg" data-k="cine"><button value="true">Bật</button><button value="false">Tắt</button></div></div>
+<div class="row"><span>Âm thanh</span><div class="seg" data-k="sound"><button value="true">Bật</button><button value="false">Tắt</button></div></div></section>
+<section class="dlg" id="rec" hidden><div class="hd"><h2>Nước đi</h2><button class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ol id="log"></ol></section>
+<div id="load"><h1>Cờ tướng 3D</h1><p id="loadP">Đang dàn quân</p></div>
+</main>
+<script>addEventListener('error',e=>{if(!document.getElementById('load').hidden&&e.message)document.getElementById('loadP').textContent='Không khởi động được đồ họa 3D (WebGL). Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.'})</script>
+<script src="vendor/three.min.js"></script><script src="js/engine.js"></script><script src="js/pieces.js"></script><script src="js/fx.js"></script><script src="js/stage.js"></script><script src="js/game.js"></script>
+</body></html>
