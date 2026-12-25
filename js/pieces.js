@@ -1,78 +1,104 @@
-/* Đội quân 3D dựng hoàn toàn bằng code. Mỗi quân gồm nhiều bộ phận có khớp (đầu, tay, chân, vũ khí...).
-   Quân quay mặt về +z. Màu, độ bóng kim loại, độ nhám, độ phát sáng nằm trong thuộc tính đỉnh
-   nên cả đội quân dùng chung một vật liệu và mỗi bộ phận chỉ tốn một lần vẽ. */
+/* Đội quân tượng đá cổ dựng hoàn toàn bằng code. Mỗi quân gồm nhiều bộ phận có khớp (đầu, tay, chân, vũ khí...).
+   Quân quay mặt về +z. Vết sứt mẻ được đục thẳng vào khối hình; vân đá, vết nứt, rêu, bụi và vệt sơn phai
+   do shader sinh ra, nên cả đội quân dùng chung một vật liệu và mỗi bộ phận chỉ tốn một lần vẽ. */
 const Army = (() => {
   const T = THREE, PI = Math.PI;
-  const MAT = { c: [0, .78, 0], m: [.85, .3, 0], s: [0, .5, 0], l: [.15, .5, 0], e: [0, .5, 1.6], g: [.1, .15, 0] };
   const S = {
-    box: (w, h, d) => new T.BoxGeometry(w, h, d),
-    sph: (r, a = 16, b = 12) => new T.SphereGeometry(r, a, b),
-    dome: (r, k = .5) => new T.SphereGeometry(r, 16, 8, 0, PI * 2, 0, PI * k),
-    cyl: (a, b, h, n = 14) => new T.CylinderGeometry(a, b, h, n),
-    cone: (r, h, n = 14) => new T.ConeGeometry(r, h, n),
-    cap: (r, l) => new T.CapsuleGeometry(r, l, 4, 10),
+    box: (w, h, d) => new T.BoxGeometry(w, h, d, ...[w, h, d].map(x => Math.min(8, Math.max(1, Math.round(x / .09))))),
+    sph: (r, a = 22, b = 16) => new T.SphereGeometry(r, a, b),
+    dome: (r, k = .5) => new T.SphereGeometry(r, 22, 10, 0, PI * 2, 0, PI * k),
+    cyl: (a, b, h, n = 14) => new T.CylinderGeometry(a, b, h, n, Math.min(6, Math.max(1, Math.round(h / .09)))),
+    cone: (r, h, n = 14) => new T.ConeGeometry(r, h, n, 3),
+    cap: (r, l) => new T.CapsuleGeometry(r, l, 5, 14),
     tor: (r, t, arc = PI * 2) => new T.TorusGeometry(r, t, 7, 20, arc),
     // Tấm cong: dùng cho áo choàng, yên phủ, khiên
-    shell: (a, b, h, arc) => new T.CylinderGeometry(a, b, h, 14, 1, true, PI - arc / 2, arc),
+    shell: (a, b, h, arc) => new T.CylinderGeometry(a, b, h, 18, 6, true, PI - arc / 2, arc),
     blade: (pts, d) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))); const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; }
   };
 
-  // prim: [hình, màu, [vị trí], [xoay], [tỉ lệ], chất liệu]
-  function merge(prims) {
-    let n = 0;
-    const gs = prims.map(([g, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], m = 'c']) => {
-      if (g.index) g = g.toNonIndexed();
-      g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s)));
-      n += g.attributes.position.count;
-      return [g, new T.Color(col), MAT[m]];
-    });
-    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), M = new Float32Array(n * 3);
-    let o = 0;
-    for (const [g, c, m] of gs) {
-      P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o);
-      for (let i = 0; i < g.attributes.position.count; i++, o += 3) { C[o] = c.r; C[o + 1] = c.g; C[o + 2] = c.b; M.set(m, o); }
-      g.dispose();
+  // Đá của mỗi bên: Đỏ là sa thạch đỏ, Đen là đá bazan xanh xám
+  const ROCK = { 1: new T.Color(0x9c4a34), '-1': new T.Color(0x596571) };
+  let seed = 1; const rn = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  // Đục mẻ: ép các đỉnh quanh một điểm ngẫu nhiên xuống một mặt phẳng, như vết đá vỡ
+  function chip(pos, nor, hurt, wear) {
+    const n = pos.length / 3; let lo = [9, 9, 9], hi = [-9, -9, -9];
+    for (let i = 0; i < pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], pos[i]); hi[i % 3] = Math.max(hi[i % 3], pos[i]); }
+    const e = [0, 1, 2].map(k => hi[k] - lo[k]).sort((a, b) => a - b); if (e[0] < .07) return;
+    for (let k = Math.floor((e[1] + e[2]) * 3.2 * wear + rn()); k > 0; k--) {
+      const c = Math.floor(rn() * n) * 3, R = Math.min(.2, .07 + rn() * .13), cx = pos[c], cy = pos[c + 1], cz = pos[c + 2];
+      let nx = nor[c] + (rn() - .5) * .9, ny = nor[c + 1] + (rn() - .5) * .9, nz = nor[c + 2] + (rn() - .5) * .9; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const dep = Math.min(e[0] * .2, R * (.2 + rn() * .3));
+      for (let i = 0; i < pos.length; i += 3) { const x = pos[i] - cx, y = pos[i + 1] - cy, z = pos[i + 2] - cz; if (x * x + y * y + z * z > R * R) continue; const d = x * nx + y * ny + z * nz + dep; if (d > 0) { pos[i] -= nx * d; pos[i + 1] -= ny * d; pos[i + 2] -= nz * d; hurt[i / 3] = 1; } }
     }
-    const G = new T.BufferGeometry();
-    G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3));
-    G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('aM', new T.BufferAttribute(M, 3));
-    return G;
   }
 
-  const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide });
-  material.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aM; varying vec3 vM;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = aM;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vM.x;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vM.y;')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * vM.z;
-        float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);
-        totalEmissiveRadiance += rim * (diffuseColor.rgb * .5 + vec3(.05,.07,.09));`);
-  };
+  // prim: [hình, màu gốc, [vị trí], [xoay], [tỉ lệ]]; k là tỉ lệ cả bộ phận
+  function merge(prims, side, k = [1, 1, 1], wear = 1) {
+    let n = 0; const K = new T.Matrix4().makeScale(...k), rock = ROCK[side], off = rn() * 40;
+    const gs = prims.map(([g, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]]) => {
+      if (g.index) g = g.toNonIndexed();
+      g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s)).premultiply(K));
+      const P = g.attributes.position.array, N = g.attributes.normal.array, hurt = new Uint8Array(P.length / 3); chip(P, N, hurt, wear);
+      for (let i = 0; i < hurt.length; i += 3) if (hurt[i] || hurt[i + 1] || hurt[i + 2]) { // mặt vỡ thì phẳng và sắc
+        const a = i * 3, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2];
+        let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z); if (l < 1e-9) continue; for (let j = 0; j < 3; j++) { N[a + j * 3] = x / l; N[a + j * 3 + 1] = y / l; N[a + j * 3 + 2] = z / l; }
+      }
+      n += hurt.length; const c = new T.Color(col), L = Math.pow(c.r * .3 + c.g * .59 + c.b * .11, .45);
+      return [P, N, rock.clone().multiplyScalar(.62 + .75 * L), c, hurt];
+    });
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), M = new Float32Array(n * 3), O = new Float32Array(n).fill(off); let o = 0;
+    for (const [p, nn, c, m, h] of gs) { P.set(p, o); N.set(nn, o); for (let i = 0; i < h.length; i++, o += 3) { const b = h[i] ? 1.18 : 1; C[o] = c.r * b; C[o + 1] = c.g * b; C[o + 2] = c.b * b; M[o] = m.r; M[o + 1] = m.g; M[o + 2] = m.b; } }
+    const G = new T.BufferGeometry(), set = (k, a, s) => G.setAttribute(k, new T.BufferAttribute(a, s));
+    set('position', P, 3); set('normal', N, 3); set('color', C, 3); set('aM', M, 3); set('aO', O, 1); return G;
+  }
+
+  // Shader đá cổ. scale: cỡ vân; paint: có vệt sơn phai hay không
+  function stone(opt, scale = 1, paint = false) {
+    const m = new T.MeshStandardMaterial({ roughness: .94, metalness: 0, envMapIntensity: .55, ...opt });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vWN; varying float vWY; ${paint ? 'attribute vec3 aM; attribute float aO; varying vec3 vM;' : ''}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 wp=modelMatrix*vec4(position,1.); vWN=mat3(modelMatrix)*normal; vWY=wp.y; ${paint ? 'vO=position+aO; vM=aM;' : 'vO=wp.xyz;'}`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vO,vWN; varying float vWY; ${paint ? 'varying vec3 vM;' : ''} float sH;
+        float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+        float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+        vec3 bumpN(vec3 n,float h,float k){vec3 p=-vViewPosition,x=dFdx(p),y=dFdy(p),r1=cross(y,n),r2=cross(n,x);float d=dot(x,r1);return normalize(abs(d)*n-k*sign(d)*(clamp(dFdx(h),-.16,.16)*r1+clamp(dFdy(h),-.16,.16)*r2));}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 q=vO*${scale.toFixed(2)}; float fw=length(fwidth(q)), f1=1.-smoothstep(.02,.06,fw), f2=1.-smoothstep(.008,.024,fw), a=n3(q*5.)*.6+n3(q*11.+3.)*.4, b=mix(.5,n3(q*27.),f1), c=mix(.5,n3(q*62.),f2);
+        float cr=abs(n3(q*3.3+a*1.1+7.)-.5), crack=smoothstep(.026,.004,cr)*smoothstep(.42,.56,n3(q*1.9+19.)), pit=smoothstep(.66,.92,n3(q*15.+4.))*(.35+.65*f1);
+        sH=a*.5+b*.26+c*.09-crack*.6*f1-pit*.4*f1;
+        vec3 s=diffuseColor.rgb*(.5+.9*a)*(.7+.6*b)*(.8+.4*c);
+        ${paint ? 's=mix(s,vM*(.45+.6*a),smoothstep(.5,.64,n3(q*3.7+31.))*.34*(1.-pit));' : ''}
+        s*=1.-.72*crack; s*=1.-.5*pit; ${paint ? 'float run=n3(q*vec3(10.,1.1,10.)+60.); s*=1.-.5*smoothstep(.5,.78,run)*(1.-abs(normalize(vWN).y)); s=mix(s,vec3(.55,.50,.41)*(.7+.5*b),smoothstep(.6,.74,n3(q*6.3+80.)+.1*(c-.5))*.42);' : ''}
+        float li=smoothstep(.63,.72,n3(q*4.6+53.)+.12*(b-.5)); s=mix(s,vec3(.23,.27,.15)*(.6+.9*b),li*.55);
+        float up=smoothstep(.15,.95,normalize(vWN).y), du=up*(.3+.75*a)*(.75+.4*b)+${paint ? 'smoothstep(.55,.05,vWY)*.35' : '.0'}; s=mix(s,vec3(.47,.39,.29)*(.75+.4*b),clamp(du,0.,1.)*.62);
+        diffuseColor.rgb=s;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpN(normal,sH,.03);');
+    };
+    m.customProgramCacheKey = () => 'stone' + scale + paint; return m;
+  }
+  const material = stone({ vertexColors: true, side: T.DoubleSide }, 1, true);
 
   const SIDE = {
     1: { main: 0xc9281c, dark: 0x74110f, trim: 0xf0b83c, cloth: 0xf6e3bd, skin: 0xf2bb90, hair: 0x2a1712, glow: 0xffb03a, boot: 0x4a2115, horse: 0xf1e6d6, mane: 0xb8321f, hide: 0xa9a29c, tusk: 0xfff4dc, wood: 0x8a4a22 },
     '-1': { main: 0x27345c, dark: 0x10142a, trim: 0xbfe3ea, cloth: 0x2f9aa6, skin: 0xd9a27a, hair: 0x0c0c12, glow: 0x48e6ff, boot: 0x15161f, horse: 0x2d2d38, mane: 0x2fa3b0, hide: 0x5a5e70, tusk: 0xe6f3f5, wood: 0x3b3444 }
   };
 
-  // ---------- Người (tỉ lệ chibi, cao khoảng 1.55) ----------
+  // ---------- Người ----------
   function face(q, o = {}) {
-    const g = [[S.sph(.25, 20, 16), q.skin, [0, .23, 0], , [1, .98, .95], 's']];
-    for (const s of [-1, 1]) {
-      g.push([S.sph(.043, 10, 8), 0x140c0c, [s * .092, .235, .218], , [.85, 1.25, .5], 'g'],
-        [S.sph(.013, 6, 6), 0xffffff, [s * .092 + .014, .258, .24], , , 'e'],
-        [S.box(.1, .024, .03), o.brow || q.hair, [s * .095, .315, .222], [0, s * .25, s * (o.kind ? -.12 : .32)]],
-        [S.sph(.045, 8, 8), q.skin, [s * .25, .22, 0], , [.6, 1, 1], 's']);
-    }
-    g.push([S.sph(.03, 8, 8), q.skin, [0, .19, .24], , , 's']);
-    if (!o.beard) g.push([S.box(.075, .014, .02), 0x7a2e25, [0, .115, .222]]);
+    const g = [[S.sph(.25, 26, 20), q.skin, [0, .23, 0], , [.9, 1.06, .95]], [S.sph(.15), q.skin, [0, .08, .09], , [.95, .75, .9]]];
+    for (const s of [-1, 1]) g.push(
+      [S.sph(.042, 12, 10), q.skin, [s * .088, .245, .2], , [1.15, .62, .6]], [S.cap(.014, .07), q.skin, [s * .088, .272, .222], [0, 0, 1.57 + s * .12]], [S.cap(.01, .06), q.skin, [s * .088, .217, .218], [0, 0, 1.57]],
+      [S.cap(.021, .09), o.brow || q.hair, [s * .092, .315, .208], [0, s * .25, 1.57 - s * (o.kind ? .1 : -.24)]], [S.sph(.05, 10, 10), q.skin, [s * .12, .16, .165], , [1, .8, .7]], [S.sph(.05, 10, 10), q.skin, [s * .23, .22, -.01], , [.5, 1.3, .9]]);
+    g.push([S.cone(.045, .15, 8), q.skin, [0, .225, .238], [-.22, 0, 0], [.85, 1, .9]], [S.sph(.036, 10, 8), q.skin, [0, .165, .255], , [1.2, .8, 1]]);
+    if (!o.beard) g.push([S.cap(.013, .07), q.skin, [0, .112, .222], [0, 0, 1.57]], [S.cap(.011, .05), q.skin, [0, .088, .22], [0, 0, 1.57]]);
     return g;
   }
   const beard = (c, l) => [[S.cone(.13, l, 10), c, [0, .1 - l / 2, .15], [PI + .18, 0, 0], [1, 1, .55]], [S.cap(.022, .13), c, [-.075, .135, .238], [0, 0, 1.15]], [S.cap(.022, .13), c, [.075, .135, .238], [0, 0, -1.15]]];
 
   function human(q, o) {
-    const at = o.at || [0, .52, 0], par = o.parent, L = [];
+    const at = o.at || [0, .66, 0], par = o.parent, L = [];
     const robe = o.robe, W = o.wide || 1;
     const body = [
       [S.cyl(.17 * W, .25 * W, .5, 16), robe ? q.cloth : q.main, [0, .24, 0], , [1, 1, .8]],
@@ -81,8 +107,8 @@ const Army = (() => {
       [S.sph(.055), q.trim, [0, .06, .2 * W], , , 'm']
     ];
     if (robe) {
-      body.push([S.cyl(.23, .4, o.legs === false ? .3 : .52, 18), q.main, [0, o.legs === false ? -.12 : -.2, 0], , [1, 1, .86]],
-        [S.cyl(.402, .412, .05, 18), q.trim, [0, o.legs === false ? -.25 : -.44, 0], , [1, 1, .86], 'm'],
+      body.push([S.cyl(.23, .4, o.legs === false ? .3 : .62, 20), q.main, [0, o.legs === false ? -.12 : -.27, 0], , [1, 1, .86]],
+        [S.cyl(.402, .412, .05, 18), q.trim, [0, o.legs === false ? -.25 : -.56, 0], , [1, 1, .86], 'm'],
         [S.box(.13, .5, .02), q.trim, [0, -.18, .3], [-.3, 0, 0], , 'l'],
         [S.box(.06, .42, .03), q.trim, [-.07, .26, .19], [-.1, 0, -.3], , 'l'], [S.box(.06, .42, .03), q.trim, [.07, .26, .19], [-.1, 0, .3], , 'l']);
     } else {
@@ -94,8 +120,8 @@ const Army = (() => {
     if (o.cape) body.push([S.shell(.24, .46, .95, 2.5), o.cape, [0, -.02, -.03], [.12, 0, 0]], [S.tor(.2, .05), q.cloth, [0, .48, 0], [PI / 2, 0, 0], [1, .9, 1]]);
     if (o.legs === false) for (const s of [-1, 1]) body.push([S.cap(.095, .2), q.dark, [s * .24, -.06, .12], [1.1, 0, s * .5]], [S.cap(.085, .16), q.boot, [s * .33, -.27, .2], [.1, 0, s * .1]], [S.box(.13, .09, .24), q.boot, [s * .34, -.38, .25]]);
     L.push({ n: 'torso', p: par, at, g: body.concat(o.extra || []) });
-    if (o.legs !== false) for (const s of [-1, 1]) L.push({ n: s < 0 ? 'legR' : 'legL', p: par, at: [s * .135, at[1] - .02, 0], g: [[S.cap(.095, .2), robe ? q.cloth : q.dark, [0, -.17, 0]], [S.cyl(.09, .1, .16), q.boot, [0, -.36, 0]], [S.box(.17, .11, .28), q.boot, [0, -.44, .05]]] });
-    L.push({ n: 'head', p: 'torso', at: [0, .5, 0], g: face(q, o).concat(o.beard ? beard(o.beard, o.bl || .22) : [], o.hat) });
+    if (o.legs !== false) for (const s of [-1, 1]) L.push({ n: s < 0 ? 'legR' : 'legL', p: par, k: [1, 1.27, 1], at: [s * .135, at[1] - .02, 0], g: [[S.cap(.095, .2), robe ? q.cloth : q.dark, [0, -.17, 0]], [S.cyl(.09, .1, .16), q.boot, [0, -.36, 0]], [S.box(.17, .11, .28), q.boot, [0, -.44, .05]]] });
+    L.push({ n: 'head', p: 'torso', k: [.72, .72, .72], at: [0, .5, 0], g: face(q, o).concat(o.beard ? beard(o.beard, o.bl || .22) : [], o.hat) });
     const arm = s => {
       const g = [[S.cap(.078, .16), o.armor ? q.dark : q.main, [0, -.12, 0]], [S.cap(.066, .12), o.armor ? q.trim : q.skin, [0, -.3, .02], [-.15, 0, 0], , o.armor ? 'm' : 's'], [S.sph(.078), q.skin, [0, -.42, .04], , , 's']];
       if (robe) g.push([S.cone(.15, .36, 12), q.main, [0, -.22, 0]], [S.tor(.135, .02), q.trim, [0, -.38, 0], [PI / 2, 0, 0], , 'm']);
@@ -125,7 +151,7 @@ const Army = (() => {
     L.push({ n: 'neck', at: [0, .92, .4], g: [
       [S.cyl(.12, .19, .52, 12), c, [0, .2, .1], [.45, 0, 0], , 's'], [S.sph(.155), c, [0, .46, .23], , [.9, 1, 1.1], 's'], [S.cyl(.085, .125, .3, 12), c, [0, .37, .42], [1.95, 0, 0], , 's'], [S.sph(.095), c, [0, .315, .56], , [1, .9, .9], 's'],
       [S.blade([[-.12, 0], [.12, 0], [.07, .36], [-.07, .36]], .03), q.trim, [0, .36, .52], [-1.0, 0, 0], [.8, 1, 1], 'm'],
-      ...[-1, 1].flatMap(s => [[S.sph(.032, 8, 8), 0x140c0c, [s * .125, .49, .33], , , 'g'], [S.cone(.05, .15, 8), c, [s * .08, .66, .17], [-.1, 0, -s * .2]], [S.sph(.018, 6, 6), 0x140c0c, [s * .05, .33, .645]]]),
+      ...[-1, 1].flatMap(s => [[S.sph(.032, 8, 8), q.hide, [s * .125, .49, .33], , , 'g'], [S.cone(.05, .15, 8), c, [s * .08, .66, .17], [-.1, 0, -s * .2]], [S.sph(.018, 6, 6), q.hide, [s * .05, .33, .645]]]),
       ...[0, 1, 2, 3, 4].map(i => [S.sph(.1, 8, 8), q.mane, [0, .62 - i * .13, .1 - i * .055], [.4, 0, 0], [.42, 1, .9]]), [S.cone(.06, .2, 8), q.main, [0, .72, .24], [.4, 0, 0]],
       [S.tor(.1, .016), q.dark, [0, .35, .47], [.35, 0, 0], , 'l']
     ] });
@@ -146,7 +172,7 @@ const Army = (() => {
     L.push({ n: 'neck', at: [0, 1.0, .5], g: [
       [S.sph(.33, 18, 14), c, [0, .04, .12], , [1, 1.06, .95], 's'], [S.sph(.17), c, [.1, .28, .1], , , 's'], [S.sph(.17), c, [-.1, .28, .1], , , 's'],
       [S.sph(.19), q.trim, [0, .2, .33], , [1, 1.15, .45], 'm'], [S.sph(.055), q.glow, [0, .22, .43], , , 'e'],
-      ...[-1, 1].flatMap(s => [[S.sph(.04, 8, 8), 0x140c0c, [s * .21, .1, .36], , , 'g'], [S.sph(.014, 6, 6), 0xffffff, [s * .21, .118, .398], , , 'e'],
+      ...[-1, 1].flatMap(s => [[S.sph(.04, 8, 8), q.hide, [s * .21, .1, .36], , , 'g'], [S.sph(.014, 6, 6), 0xffffff, [s * .21, .118, .398], , , 'e'],
         [S.cyl(.045, .062, .2, 10), q.tusk, [s * .17, -.16, .38], [1.15, 0, s * .1], , 'g'], [S.cone(.045, .3, 10), q.tusk, [s * .185, -.15, .6], [1.85, 0, 0], , 'g'], [S.tor(.06, .022), q.trim, [s * .17, -.14, .43], [.35, 0, 0], , 'm']])
     ] });
     for (const s of [-1, 1]) L.push({ n: s < 0 ? 'earR' : 'earL', p: 'neck', at: [s * .27, .12, .04], g: [[S.sph(.29, 14, 12), c, [s * .22, -.05, -.04], , [.95, 1.12, .16], 's'], [S.sph(.22, 12, 10), 0xd59a8c, [s * .21, -.05, .0], , [.9, 1.05, .12], 's'], [S.tor(.05, .014), q.trim, [s * .3, -.33, 0], , , 'm']] });
@@ -202,16 +228,17 @@ const Army = (() => {
     3: q => elephant(q),
     4: q => horse(q).concat(human(q, { at: [0, .34, -.04], parent: 'trunk', legs: false, armor: true, cape: q.main, hat: helmet(q, q.mane), weapon: glaive(q) })),
     5: q => rhinoChariot(q).concat(human(q, { at: [0, .3, -.06], parent: 'car', legs: false, armor: true, hat: helmet(q, q.cloth), weapon: glaive(q) })),
-    6: q => cannon(q).concat(human(q, { at: [0, .52, -.42], hat: [[S.dome(.275, .5), q.main, [0, .25, -.01]], [S.tor(.262, .045), q.cloth, [0, .3, 0], [PI / 2, 0, 0]], [S.cone(.05, .2, 8), q.cloth, [.24, .26, -.12], [2.4, 0, .6]]], weapon: [[S.cyl(.022, .022, .5, 8), q.wood, [0, .12, 0]], [S.sph(.05), 0x2a1712, [0, .38, 0]], [S.cone(.05, .16, 8), 0xffa030, [0, .47, 0], , , 'e']] })),
+    6: q => cannon(q).concat(human(q, { at: [0, .66, -.42], hat: [[S.dome(.275, .5), q.main, [0, .25, -.01]], [S.tor(.262, .045), q.cloth, [0, .3, 0], [PI / 2, 0, 0]], [S.cone(.05, .2, 8), q.cloth, [.24, .26, -.12], [2.4, 0, .6]]], weapon: [[S.cyl(.022, .022, .5, 8), q.wood, [0, .12, 0]], [S.sph(.05), 0x2a1712, [0, .38, 0]], [S.cone(.05, .16, 8), 0xffa030, [0, .47, 0], , , 'e']] })),
     7: (q, s) => human(q, { hat: s > 0 ? [[S.dome(.265, .5), q.hair, [0, .24, -.015]], [S.cone(.43, .27, 20), 0xeccf8a, [0, .46, 0]], [S.tor(.41, .018), q.main, [0, .335, 0], [PI / 2, 0, 0]], [S.sph(.04), q.main, [0, .6, 0]]] : [[S.dome(.285, .55), q.trim, [0, .25, -.01], , , 'm'], [S.shell(.28, .37, .2, 3.4), q.dark, [0, .13, -.02]], [S.cyl(.4, .4, .02, 18), q.dark, [0, .33, .02]], [S.cone(.05, .24, 8), q.cloth, [0, .66, 0]]],
       weapon: spear(q), shield: [[S.sph(.25, 18, 12), q.main, [.1, -.26, .08], [0, 0, 0], [.22, 1.15, 1], 'l'], [S.tor(.25, .024), q.trim, [.1, -.26, .08], [0, PI / 2, 0], [1, 1.15, 1], 'm'], [S.sph(.085), q.trim, [.15, -.26, .08], , [.5, 1, 1], 'm']] })
   };
   const SCALE = { 1: 1.16, 2: 1.04, 3: 1, 4: .95, 5: .95, 6: 1, 7: 1 };
 
-  const cache = {};
+  // Vài biến thể cho mỗi loại để không tượng nào mẻ giống hệt tượng nào
+  const cache = {}, made = {};
   function spec(type, side) {
-    const k = type * side;
-    if (!cache[k]) cache[k] = RECIPE[type](SIDE[side], side).map(p => ({ n: p.n, p: p.p, at: p.at, geo: merge(p.g) }));
+    const t = type * side, v = (made[t] = (made[t] || 0) + 1) % (type === 7 ? 3 : 2), k = t + '/' + v;
+    if (!cache[k]) { seed = 9173 + (t + 8) * 811 + v * 5077; cache[k] = RECIPE[type](SIDE[side], side).map(p => ({ n: p.n, p: p.p, at: p.at, geo: merge(p.g, side, p.k) })); }
     return cache[k];
   }
 
@@ -224,7 +251,7 @@ const Army = (() => {
       m.castShadow = true; m.receiveShadow = true; m.position.set(...p.at); m.userData.at = m.position.clone();
       (p.p ? parts[p.p] : body).add(m); parts[p.n] = m;
     }
-    return { type, side, root, body, parts, scale: SCALE[type], run: 0, atk: 0, guard: 0, cheer: 0, phase: Math.random() * 6, seed: Math.random() * 9 };
+    return { type, side, root, body, parts, scale: SCALE[type], run: 0, atk: 0, guard: 0, cheer: 0, live: 0, phase: 0, seed: Math.random() * 9 };
   }
 
   // ---------- Diễn hoạt ----------
@@ -234,10 +261,10 @@ const Army = (() => {
   const rear = (u, a, zb) => { u.body.rotation.x = -a; u.body.position.y += zb * Math.sin(a); u.body.position.z -= zb * (1 - Math.cos(a)); };
 
   function pose(u, t) {
-    const p = u.parts, R = u.run, a = u.atk, s = Math.sin, w = u.phase, br = s(t * 2 + u.seed);
+    const p = u.parts, R = u.run, a = u.atk, s = Math.sin, w = u.phase, V = u.live, br = s(t * 2 + u.seed) * V;
     for (const k in p) { p[k].rotation.set(0, 0, 0); p[k].position.copy(p[k].userData.at); }
     u.body.position.set(0, 0, 0); u.body.rotation.set(0, 0, 0);
-    if (p.torso) { p.torso.scale.y = 1 + br * .012; p.head.rotation.y = s(t * .6 + u.seed * 3) * .22 * (1 - R); p.head.rotation.x = -.04 + br * .02; aim(p, -.3 - R * .5, R * .35); p.armL.rotation.x = -.15 + br * .04; }
+    if (p.torso) { p.torso.scale.y = 1 + br * .012; p.head.rotation.y = (s(u.seed * 3) * .12 * (1 - V) + s(t * .6 + u.seed * 3) * .22 * V) * (1 - R); p.head.rotation.x = -.04 + br * .02; aim(p, -.3 - R * .5, R * .35); p.armL.rotation.x = -.15 + br * .04; }
 
     if (p.legL) { // người đi bộ
       const st = u.type === 1 ? .7 : .95;
@@ -250,13 +277,13 @@ const Army = (() => {
       ['fL', 'fR', 'bL', 'bR'].forEach((n, i) => { p[n].rotation.x = s(w + ph[i]) * A * R; });
       u.body.position.y = (g ? .05 : .14) * Math.abs(s(w * (g ? 1 : .5) + .4)) * R;
       u.body.rotation.x = s(w + .8) * (g ? .03 : .1) * R;
-      p.neck.rotation.x = s(t * 1.1 + u.seed) * .06 * (1 - R) + s(w + 1.6) * .14 * R;
-      if (p.tail) p.tail.rotation.set(.15 + R * .75, 0, s(t * 1.7 + u.seed) * .22);
-      if (!R && u.type === 4) p.fL.rotation.x = -Math.max(0, s(t * .9 + u.seed * 2) - .8) * 2.4;
+      p.neck.rotation.x = s(t * 1.1 + u.seed) * .06 * (1 - R) * V + s(w + 1.6) * .14 * R;
+      if (p.tail) p.tail.rotation.set(.15 + R * .75, 0, s(t * 1.7 + u.seed) * .22 * V);
+      if (!R && u.type === 4) p.fL.rotation.x = -Math.max(0, s(t * 5) * .5) * V;
     }
-    if (p.earL) { const e = s(t * 1.5 + u.seed) * .22 + .15 + s(w * 2) * .25 * R; p.earL.rotation.y = -e; p.earR.rotation.y = e; const k = .12 + s(t * 1.2 + u.seed) * .1; p.t1.rotation.x = -k - R * .2; p.t2.rotation.x = -k * 1.4 - R * .3; p.t3.rotation.x = -k * 2 - R * .4; }
+    if (p.earL) { const e = s(t * 1.5 + u.seed) * .22 * V + .15 + s(w * 2) * .25 * R; p.earL.rotation.y = -e; p.earR.rotation.y = e; const k = .12 + s(t * 1.2 + u.seed) * .1 * V; p.t1.rotation.x = -k - R * .2; p.t2.rotation.x = -k * 1.4 - R * .3; p.t3.rotation.x = -k * 2 - R * .4; }
     if (p.whL) { p.whL.rotation.x = p.whR.rotation.x = w * 1.1; }
-    if (p.flag) p.flag.rotation.y = s(t * 3 + u.seed) * .22 + s(w) * .15 * R;
+    if (p.flag) p.flag.rotation.y = s(t * 3 + u.seed) * .22 * V + s(w) * .15 * R;
     if (u.type === 5) { p.car.rotation.x = s(w * 2) * .04 * R; p.neck.rotation.x += .1 * R; }
     if (u.type === 6) { p.armL.rotation.x = -1.0; p.armR.rotation.x = -1.0; p.wpn.rotation.x = 1.0; p.torso.rotation.x += .18; p.gun.position.y += s(w * 2) * .015 * R; }
 
@@ -289,5 +316,5 @@ const Army = (() => {
     7(u, p, a) { const b = ss(0, .32, a) * (1 - ss(.4, .5, a)), f = ss(.4, .5, a) * (1 - ss(.68, 1, a)); aim(p, -.5 + .4 * b - 1.05 * f, 1.55 * Math.max(ss(0, .2, a) * (1 - ss(.8, 1, a)), 0)); p.torso.rotation.y = -.6 * b + .55 * f; p.torso.rotation.x = .3 * f; p.legL.rotation.x = -.7 * f; p.legR.rotation.x = .6 * f; u.body.position.z = -.15 * b + .5 * f; u.body.position.y = -.04 * f; }
   };
 
-  return { make, pose, merge, S, SIDE, HIT, material };
+  return { make, pose, merge, S, SIDE, HIT, material, stone, ROCK };
 })();

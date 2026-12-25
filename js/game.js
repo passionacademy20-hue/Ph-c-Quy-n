@@ -23,20 +23,20 @@
   function labelTex(type, side) {
     const k = cfg.label + type * side; if (labels[k]) return labels[k];
     const c = document.createElement('canvas'), viet = cfg.label === 'viet'; c.width = viet ? 256 : 128; c.height = 128; const g = c.getContext('2d'), w = c.width;
-    g.fillStyle = side > 0 ? '#b51f14' : '#1b2550'; g.strokeStyle = side > 0 ? '#ffd27a' : '#a9ecf5'; g.lineWidth = 7; g.beginPath(); g.roundRect(8, 14, w - 16, 100, 50); g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = viet ? '800 62px "Be Vietnam Pro", system-ui, sans-serif' : '700 74px "Noto Serif TC", "Songti TC", "KaiTi", serif'; g.fillText(viet ? NAME[type] : HAN[side][type], w / 2, 68);
+    g.fillStyle = side > 0 ? '#7a2114' : '#232c3c'; g.strokeStyle = side > 0 ? '#c9a06a' : '#97a7b0'; g.lineWidth = 5; g.beginPath(); g.roundRect(8, 14, w - 16, 100, 14); g.fill(); g.stroke();
+    g.fillStyle = '#f3e6cd'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = viet ? '800 62px "Be Vietnam Pro", system-ui, sans-serif' : '700 74px "Noto Serif TC", "Songti TC", "KaiTi", serif'; g.fillText(viet ? NAME[type] : HAN[side][type], w / 2, 68);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (labels[k] = t);
   }
   const TOP = [0, 2.5, 2.1, 2.55, 2.55, 2.15, 1.85, 2.0];
-  const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s] = Army.merge([[Army.S.cyl(.8, .86, .07, 36), q.main, [0, .035, 0], , , 'l'], [Army.S.tor(.76, .028), q.trim, [0, .07, 0], [PI / 2, 0, 0], , 'm'], [Army.S.cyl(.62, .62, .012, 32), q.dark, [0, .074, 0]]]); }
+const discGeo = {}; for (const s of [1, -1]) { const q = Army.SIDE[s]; discGeo[s] = [0, 1, 2].map(() => Army.merge([[Army.S.cyl(.8, .87, .12, 32), q.main, [0, .06, 0]], [Army.S.cyl(.7, .7, .035, 32), q.trim, [0, .125, 0]], [Army.S.cyl(.62, .62, .012, 28), q.dark, [0, .145, 0]]], s, [1, 1, 1], 2.2)); }
 
   function spawn(type, side, i) {
-    const u = Army.make(type, side); u.i = i; u.y0 = .075;
-    u.disc = new T.Mesh(discGeo[side], Army.material); u.disc.receiveShadow = true; u.root.add(u.disc);
+    const u = Army.make(type, side); u.i = i; u.y0 = .15;
+    u.disc = new T.Mesh(discGeo[side][i % 3], Army.material); u.disc.rotation.y = i; u.disc.receiveShadow = u.disc.castShadow = true; u.root.add(u.disc);
     u.tag = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })); u.tag.position.y = TOP[type]; u.tag.renderOrder = 8; u.root.add(u.tag); retag(u);
     u.root.position.copy(stage.at(i)); u.root.rotation.y = side > 0 ? PI : 0; stage.scene.add(u.root); return u;
   }
-  function retag(u) { u.tag.visible = cfg.label !== 'tat'; if (u.tag.visible) { u.tag.material.map = labelTex(u.type, u.side); u.tag.material.needsUpdate = true; const k = stage.view.tall ? 1.45 : 1; u.tag.scale.set((cfg.label === 'viet' ? .98 : .56) * k, (cfg.label === 'viet' ? .49 : .56) * k, 1); } }
+  function retag(u) { u.tag.visible = cfg.label !== 'tat'; if (u.tag.visible) { u.tag.material.map = labelTex(u.type, u.side); u.tag.material.needsUpdate = true; const k = stage.view.tall ? 1.45 : .88; u.tag.scale.set((cfg.label === 'viet' ? .98 : .56) * k, (cfg.label === 'viet' ? .49 : .56) * k, 1); } }
   let extras = []; // quân đang bị hạ, không còn trên bàn
   function rebuild() {
     tweens = []; busy = false; slow.t = 0; fx.clear(); stage.cine.k = 0; stage.shake.a = 0; stopAI(); hintMove = -1;
@@ -271,7 +271,11 @@
     for (const m of [...dots, ...aims, selM, chkM, hA, hB]) if (m.visible) m.material.uniforms.t.value = now;
     fx.step(g); stage.ambient(dt, now, fx, calm); stage.place(dt, now); const h = stage.size()[1] * stage.R.getPixelRatio() / (2 * Math.tan(stage.cam.fov * PI / 360)); fx.glow.m.uniforms.h.value = fx.smoke.m.uniforms.h.value = h; stage.render();
   }
-  function draw(u) { Army.pose(u, calm ? 0 : now); u.body.position.y += u.y0; const k = 1 - Math.min(1, u.run + (u.guard || u.atk > 0 ? 1 : 0)); u.ds = (u.ds == null ? 1 : u.ds) + (k - (u.ds == null ? 1 : u.ds)) * .25; u.disc.scale.set(.001 + u.ds, 1, .001 + u.ds); u.tag.material.opacity = u.ds; }
+  // Tượng tỉnh giấc: bụi bám lâu năm rũ xuống
+  function wake(u) { const p = u.root.position; Sound.play('wake'); for (let i = 0; i < 12; i++) fx.smoke.add({ p: V(p.x + rnd(.4), rnd(.6, 1.8), p.z + rnd(.4)), v: V(rnd(.5), rnd(-.6, .2), rnd(.5)), c: 0xb5a288, l: rnd(.6, 1.3), s: .16, e: rnd(.5, .9), a: .5, k: 1.5, g: .8 }); for (let i = 0; i < 14; i++) fx.smoke.add({ p: V(p.x + rnd(.4), rnd(.5, 1.7), p.z + rnd(.4)), v: V(rnd(1), rnd(0, 1), rnd(1)), c: 0x6d6153, l: rnd(.5, 1), s: .07, e: .05, a: 1, g: 9 }); }
+  function draw(u) {
+    const on = u.run > 0 || u.atk > 0 || u.guard > 0 || u.cheer > 0 || (sel >= 0 && units[sel] === u) ? 1 : 0; if (on && u.live < .02 && !calm) wake(u); u.live += (on - u.live) * .12; if (u.live < .01) u.live = 0;
+    Army.pose(u, calm ? 0 : now); u.body.position.y += u.y0 * (u.ds == null ? 1 : u.ds); const k = 1 - Math.min(1, u.run + (u.guard || u.atk > 0 ? 1 : 0)); u.ds = (u.ds == null ? 1 : u.ds) + (k - (u.ds == null ? 1 : u.ds)) * .25; u.disc.scale.set(.001 + u.ds, 1, .001 + u.ds); u.tag.material.opacity = u.ds; }
 
   new ResizeObserver(() => { const t = stage.view.tall; stage.resize(); if (t !== stage.view.tall) { face(!started); units.forEach(u => u && retag(u)); } }).observe(cv.parentElement);
   stage.resize(); face(true); $('load').hidden = true;

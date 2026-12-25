@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Cờ tướng 3D</title>
-<meta name="claude:search" content="Game cờ tướng 3D (xiangqi, Chinese chess) chơi trên trình duyệt. Mỗi quân là một nhân vật: tướng quân, quân sư, voi chiến, kỵ binh, tê giác kéo chiến xa, pháo thủ, lính giáo. Quân tự chạy tới ô được chọn và tung đòn riêng khi ăn quân. Đấu với máy ba mức, hai người chơi, hoặc xem máy đấu máy, trên bàn gỗ giữa núi lúc bình minh.">
+<meta name="claude:search" content="Game cờ tướng 3D (xiangqi, Chinese chess) chơi trên trình duyệt. Mỗi quân là một tượng đá cổ sứt mẻ sống dậy khi ra trận: tướng quân, quân sư, voi chiến, kỵ binh, tê giác kéo chiến xa, pháo thủ, lính giáo. Quân tự chạy tới ô được chọn và tung đòn riêng khi ăn quân. Đấu với máy ba mức, hai người chơi, hoặc xem máy đấu máy, trên nền gạch cổ giữa núi lúc bình minh.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Charm:wght@700&display=swap">
 <style>
@@ -58,7 +58,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <div class="row"><span>Camera cận cảnh khi ăn quân</span><div class="seg" data-k="cine"><button value="true">Bật</button><button value="false">Tắt</button></div></div>
 <div class="row"><span>Âm thanh</span><div class="seg" data-k="sound"><button value="true">Bật</button><button value="false">Tắt</button></div></div></section>
 <section class="dlg" id="rec" hidden><div class="hd"><h2>Nước đi</h2><button class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ol id="log"></ol></section>
-<div id="load"><h1>Cờ tướng 3D</h1><p id="loadP">Đang dàn quân</p></div>
+<div id="load"><h1>Cờ tướng 3D</h1><p id="loadP">Đang đánh thức đội quân đá</p></div>
 </main>
 <script>addEventListener('error',e=>{if(!document.getElementById('load').hidden&&e.message)document.getElementById('loadP').textContent='Không khởi động được đồ họa 3D (WebGL). Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.'})</script>
 <script src="vendor/three.min.js"></script><script src="js/engine.js"></script><script src="js/pieces.js"></script><script src="js/fx.js"></script><script src="js/stage.js"></script><script src="js/game.js"></script>

@@ -1,6 +1,6 @@
 # Cờ tướng 3D
 
-Game cờ tướng 3D chạy trên trình duyệt. Mỗi quân là một nhân vật tự chạy tới ô được chọn và có đòn hạ quân riêng.
+Game cờ tướng 3D chạy trên trình duyệt. Mỗi quân là một pho tượng đá cổ sứt mẻ, phủ bụi, sống dậy khi được chọn, tự chạy tới ô được chọn và có đòn hạ quân riêng.
 
 **Chơi:** mở `index.html` bằng trình duyệt có WebGL. Không cần cài đặt hay build. Không có mạng vẫn chơi được, chỉ khác phông chữ.
 
