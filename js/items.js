@@ -1,0 +1,57 @@
+// Trang bị: sinh ngẫu nhiên vô hạn phẩm chất, dòng thuộc tính, chi phí nâng cấp.
+import { S, rand, pick, fmt, pct } from './util.js';
+
+export const SLOTS = { weapon: 'Vũ khí', helm: 'Mũ lông chim', armor: 'Giáp', boots: 'Giày', ring: 'Nhẫn', charm: 'Bùa hộ mệnh' };
+export const KINDS = {
+  kiem: { n: 'Kiếm', r: 3, arc: 1.25, rate: 2.3, m: 1, d: 'Cân bằng, chém nhanh ba nhịp' },
+  giao: { n: 'Giáo', r: 4.6, arc: .5, rate: 1.95, m: 1.25, d: 'Tầm xa, đâm xuyên hàng' },
+  riu: { n: 'Rìu', r: 3.4, arc: 2.1, rate: 1.35, m: 1.95, d: 'Chậm mà nặng, hất văng quái' },
+  no: { n: 'Nỏ', r: 10.5, arc: 0, rate: 2, m: .85, d: 'Bắn xa, phẩm càng cao càng nhiều tên' },
+};
+const TIER = [['Thường', '#d8d2c4'], ['Tốt', '#5fd07a'], ['Hiếm', '#4aa8ff'], ['Sử Thi', '#c77bff'], ['Huyền Thoại', '#ffa62b'], ['Thần Thoại', '#ff4d5e']];
+const STAR = ['#ff4d5e', '#38f0d0', '#ff7ae0', '#fff27a', '#8ab4ff', '#9dff6a'];
+export const tierName = t => t < 6 ? TIER[t][0] : 'Thần Thoại ★' + (t - 5);
+export const tierCol = t => t < 6 ? TIER[t][1] : STAR[(t - 5) % 6];
+const BASE = {
+  kiem: ['Kiếm Đồng', 'Kiếm Lạc Việt', 'Kiếm Thuận Thiên'], giao: ['Giáo Tre', 'Giáo Đông Sơn', 'Giáo Thánh Gióng'],
+  riu: ['Rìu Đá', 'Rìu Thạch Sanh', 'Rìu Lôi Công'], no: ['Nỏ Tre', 'Nỏ Cổ Loa', 'Nỏ Liên Châu'],
+  helm: ['Mũ Lông Vịt', 'Mũ Chim Lạc', 'Mũ Hùng Vương'], armor: ['Giáp Vỏ Cây', 'Giáp Đồng', 'Giáp Vảy Rồng'],
+  boots: ['Dép Cỏ', 'Hài Da', 'Hài Vạn Dặm'], ring: ['Nhẫn Ốc', 'Nhẫn Ngọc Trai', 'Nhẫn Kim Quy'], charm: ['Bùa Gỗ', 'Vuốt Cọp', 'Trứng Tiên Rồng'],
+};
+const EPI = ['Sương Sớm', 'Gió Ngàn', 'Lửa Thiêng', 'Sấm Động', 'Trăng Khuyết', 'Sóng Dữ', 'Đại Ngàn', 'Bất Diệt', 'Tiên Dung', 'Âu Cơ', 'Lạc Long', 'Sơn Tinh', 'Thủy Tinh', 'Phù Đổng', 'Vô Song', 'Hoàng Hôn'];
+export const AFF = {
+  atkP: ['Sát thương', .06], hpP: ['Máu', .07], crit: ['Tỉ lệ chí mạng', .035], cdmg: ['Sát thương chí mạng', .12], leech: ['Hút máu', .012],
+  spd: ['Tốc đánh', .04], burn: ['Tỉ lệ thiêu đốt', .06], chain: ['Tỉ lệ sét lan', .05], frost: ['Tỉ lệ đóng băng', .04], gold: ['Vàng nhận', .1], cdr: ['Hồi chiêu nhanh', .04],
+};
+const KEYS = Object.keys(AFF);
+let uid = Date.now();
+export function rollTier(luck = 0) { let t = 0, p = .3 + luck; while (Math.random() < Math.min(.8, p) && t < 200) { t++; p = .27 + luck * .35; } return t; }
+export function makeItem(lv, tier, slot, kind) {
+  slot = slot || pick(['weapon', 'weapon', 'helm', 'armor', 'boots', 'ring', 'charm']);
+  if (slot === 'weapon') kind = kind || pick(Object.keys(KINDS));
+  const b = BASE[kind || slot], it = { id: ++uid, slot, kind, lv: Math.max(1, lv), t: tier, p: 0, q: rand(.9, 1.1), a: [] };
+  it.n = b[Math.min(2, tier >> 1)] + (tier > 0 ? ' ' + pick(EPI) : '');
+  for (let i = 0; i < Math.min(5, tier + (Math.random() < .4 ? 1 : 0)); i++) addAff(it);
+  return it;
+}
+function addAff(it) { const k = pick(KEYS.filter(k => !it.a.some(a => a[0] === k))); it.a.push([k, +rand(.8, 1.2).toFixed(2)]); }
+export const affVal = (it, a) => AFF[a[0]][1] * a[1] * (1 + .25 * it.t);
+const MAIN = { weapon: [9, 0, 0], helm: [0, 26, 3], armor: [0, 42, 6], boots: [0, 18, 3], ring: [3, 10, 0], charm: [2.4, 20, 0] };
+export function itemStats(it) {
+  const k = S(it.lv) * (1 + .3 * it.t) * (1 + .08 * it.p) * it.q, m = MAIN[it.slot];
+  return { atk: m[0] * k, hp: m[1] * k, def: m[2] * k };
+}
+export function score(it) {
+  if (!it) return 0; const s = itemStats(it); let m = 1; for (const a of it.a) m += affVal(it, a) * .8;
+  return (s.atk * 6 + s.hp + s.def * 4) * m;
+}
+// Giá tính theo cấp nhân vật (nếu cao hơn cấp món đồ) vì cấp cường hóa được kế thừa khi thay đồ.
+let costLv = 1; export const setCostLv = l => { costLv = l; };
+export const enhCost = it => Math.ceil(14 * S(Math.max(costLv, it.lv)) * Math.pow(1 + it.p, 1.55));
+export const ascCost = it => Math.ceil(10 * Math.pow(it.t + 1, 1.7));
+export const sellVal = it => Math.ceil(6 * S(it.lv) * (1 + it.t * .8) + (it.p ? 14 * S(it.lv) * Math.pow(it.p, 2.4) * .2 : 0));
+export function ascend(it) { it.t++; if (it.a.length < 5) addAff(it); }
+export function statLines(it) {
+  const s = itemStats(it), o = []; if (s.atk) o.push(['Công', '+' + fmt(s.atk)]); if (s.hp) o.push(['Máu', '+' + fmt(s.hp)]); if (s.def) o.push(['Thủ', '+' + fmt(s.def)]);
+  for (const a of it.a) o.push([AFF[a[0]][0], '+' + pct(affVal(it, a))]); return o;
+}

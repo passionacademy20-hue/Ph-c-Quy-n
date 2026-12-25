@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lạc Hồng Vô Tận</title>
+<meta name="claude:search" content="Game nhập vai hành động 3D trên điện thoại lấy cảm hứng thần thoại Lạc Việt. Người chơi khám phá thế giới mở sinh ngẫu nhiên không giới hạn, đánh yêu quái và trùm, nhặt và cường hóa trang bị, nâng kỹ năng không giới hạn cấp. Mobile action RPG, hack and slash, loot, infinite world, bronze drum, Vietnamese mythology.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a0c0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Màn hình trò chơi"></canvas>
+<canvas id="o" aria-hidden="true"></canvas>
+<div id="load"><b>Lạc Hồng</b><span id="loadmsg">Đang dựng thế giới</span></div>
+
+<main id="title">
+  <h1>Lạc Hồng <br>Vô Tận</h1>
+  <p id="tsub"></p>
+  <button id="go" class="big">Bắt đầu</button>
+</main>
+
+<div id="hud" hidden>
+  <div id="me">
+    <button id="ava" aria-label="Mở nhân vật"><span id="lv">1</span></button>
+    <div class="bars"><div class="nm"><span id="rk"></span><span id="pw"></span></div>
+      <div class="bar hp"><i id="hpL"></i><i id="hp"></i><em id="hpt"></em></div><div class="bar xp"><i id="xp"></i></div>
+      <div class="cur"><span class="gold" id="gold">0</span><span class="gem" id="gem">0</span></div></div>
+  </div>
+  <div id="tr"><button class="rb" id="bMap" aria-label="Bản đồ"></button><button class="rb" id="bBag" aria-label="Trang bị"></button><button class="rb" id="bAuto" aria-pressed="false">Auto</button></div>
+  <div id="qst"><span id="qn"></span><b id="qc"></b></div>
+  <div id="boss" hidden><span id="bn"></span><div class="bar"><i id="bhL"></i><i id="bh"></i><em id="bt"></em></div></div>
+  <button id="chal" class="big" hidden>Khiêu chiến trùm</button>
+  <div id="joy" hidden><i></i></div>
+  <div id="pad"><button id="atk" aria-label="Tấn công"></button><button class="sk" id="s0"></button><button class="sk" id="s1"></button><button class="sk" id="s2"></button><button class="sk" id="s3" aria-label="Lộn né"></button></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="ban" aria-live="polite"><b></b><span></span></div>
+
+<section id="sheet" hidden aria-label="Bảng nhân vật">
+  <nav id="tabs"></nav>
+  <div id="body"></div>
+</section>
+<section id="dead" hidden><h2>Tử Trận</h2><p id="dtxt"></p><button id="rev" class="big">Hồi sinh</button><p class="sm">Không mất vàng hay trang bị. Nâng cấp đồ rồi quay lại.</p></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
