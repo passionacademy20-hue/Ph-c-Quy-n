@@ -59,10 +59,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <div class="row"><span>Camera cận cảnh khi ăn quân</span><div class="seg" data-k="cine"><button value="true">Bật</button><button value="false">Tắt</button></div></div>
 <div class="row"><span>Đồ họa</span><div class="seg" data-k="gfx"><button value="auto">Tự động</button><button value="net">Siêu nét</button><button value="nhe">Nhẹ</button></div></div>
 <div class="row"><span>Nhạc nền</span><div class="seg" data-k="music"><button value="cam">Cổ cầm</button><button value="rieng">Của bạn</button><button value="tat">Tắt</button></div><label class="vol">Âm lượng nhạc<input type="range" id="vol" min="0" max="100"></label><button class="go2" id="pickOwn">Chọn tệp nhạc từ máy</button><input type="file" id="own" accept="audio/*" hidden><small id="ownName"></small></div>
-<div class="row"><span>Tiếng trận đánh</span><div class="seg" data-k="sound"><button value="true">Bật</button><button value="false">Tắt</button></div></div></section>
+<div class="row"><span>Tiếng trận đánh</span><div class="seg" data-k="sound"><button value="true">Bật</button><button value="false">Tắt</button></div></div><small>Ảnh Mặt Trăng: dữ liệu NASA LRO, bản đồ của Ruslan Kabatsayev (Stellarium), CC BY-SA 4.0, đã chỉnh sửa.</small></section>
 <section class="dlg" id="rec" hidden><div class="hd"><h2>Nước đi</h2><button class="x" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ol id="log"></ol></section>
 <div id="load"><h1>Cờ tướng 3D</h1><p id="loadP">Đang đánh thức đội quân đá</p></div>
 </main>
 <script>addEventListener('error',e=>{if(!document.getElementById('load').hidden&&e.message)document.getElementById('loadP').textContent='Không khởi động được đồ họa 3D (WebGL). Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.'})</script>
-<script src="vendor/three.min.js"></script><script src="js/engine.js"></script><script src="js/pieces.js"></script><script src="js/fx.js"></script><script src="js/music.js"></script><script src="js/stage.js"></script><script src="js/game.js"></script>
+<script src="vendor/three.min.js"></script><script src="js/engine.js"></script><script src="js/pieces.js"></script><script src="js/fx.js"></script><script src="js/music.js"></script><script src="js/moon.js"></script><script src="js/stage.js"></script><script src="js/game.js"></script>
 </body></html>
