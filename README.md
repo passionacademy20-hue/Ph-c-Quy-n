@@ -51,6 +51,8 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/hiep.js` | Bộ Bạch Vân dựng riêng nét cao: thân áo, giáp vai, ủng, tà xẻ, tấm vẽ (`atlasPro`, `buildPro`) |
 | `js/models.js` | Vũ khí, quái, trùm |
 | `js/thu.js` | Thần thú: 4 loài, 5 hình thái, khớp và chuyển động |
+| `js/doithu.js` | Đối thủ offline: bảng xếp hạng, tỉ thí, lữ khách |
+| `js/npc.js` | NPC ở các đền: việc hằng ngày, rèn, đổi đồ, thuốc |
 | `js/tienhoa.js` | Tiến hóa: bảng bậc và giá, phụ kiện 3D trên người, mô hình cho ảnh 3D trong bảng |
 | `js/fx3.js` | Rồng thân liền, đài sen, trận đồ trên mặt đất, nước thác |
 | `js/gear.js` | Hiệu ứng trang bị: vầng sáng vũ khí, khí tượng cường hóa bộ +7 / +9 / +12 |
@@ -58,6 +60,13 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/main.js` | Vòng lặp, chiến đấu, AI, tự động, lưu game |
 | `js/ui.js` | HUD, bảng nâng cấp, điều khiển |
 | `js/audio.js` | Nhạc cụ tổng hợp, 10 bản nhạc nền theo vùng đất và trùm, hiệu ứng |
+
+## Cân bằng, NPC và đối thủ
+
+- Quái và trùm mạnh theo phần nhân vật vượt chuẩn cấp (`threat` trong `js/main.js`). Ba độ khó trong Cài đặt.
+- Tinh anh từ cấp 8 có một trong năm dị năng (`AFX`). Trùm từ đền 2 dựng khiên ở 66% và 33% máu; từ đền 4 có thêm Hắc Nghê, Hắc Long.
+- Năm NPC đứng ở mọi đền đã khai thông (`NPCS`).
+- Đấu trường 100 cao thủ theo mùa, chạy hoàn toàn trên máy, không cần mạng. Lữ khách ngoài đồng cũng tỉ thí được.
 
 ## Tiến hóa
 

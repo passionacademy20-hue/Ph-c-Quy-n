@@ -130,9 +130,9 @@ function wings(o, m, P, x, y, z, k, fly) {
     for (let i = 0; i < 9; i++) b.add(X.feather(), { p: [s * W * .75 * i / 9, 0, .02], r: [-V + .04, 0, s * (.16 + i * .155)], s: [.115 * k, (.46 + i * .045) * k, .016], col: i % 2 ? P[0] : P[1], col2: P[4], glow: .22 }); for (let i = 0; i < 6; i++) b.add(X.feather(), { p: [s * W * .75 * i / 6, .014, .035], r: [-V + .03, 0, s * (.2 + i * .19)], s: [.09 * k, .25 * k, .014], col: P[1], col2: P[2] }); b.tube([[0, 0, .05, .024, .018], [s * W * .45, .012, .06, .02, .016], [s * W * .85, 0, .03, .008, .006]], { seg: 8, n: 7, col: P[1] });
     const q = grp(s * W, 0, 0, mesh(b, m)), w = grp(s * x, y, z, mesh(a, m), q); w.userData = { q, s, fly }; o.root.add(w); o.wings.push(w); }
 }
-export function buildBeast(k, st = 0) {
-  const m = charMat(1); m.map = skinTex(); const o = { root: grp(), m, mats: [m], k, st, wings: [], legs: [], ph: 0, fly: k === 'lac' || k === 'rong' }; MK[k](o, m, PAL[k][st], st);
-  if (st > 2) { const c = PAL[k][st][4], h = halo(c, .5 + (st - 3) * .16, o.mats); h.position.set(o.top[0], o.top[1] + (k === 'rong' ? -.1 : .12), k === 'rong' ? .1 : o.top[2] - .3); o.halo = h; o.root.add(h); if (st > 3) { const e = halo('#ffd890', .34, o.mats); e.position.copy(h.position); e.position.z -= .05; e.userData.spin = -.8; o.root.add(e); o.halo2 = e; } }
+export function buildBeast(k, st = 0, pal = PAL[k][st]) {
+  const m = charMat(1); m.map = skinTex(); const o = { root: grp(), m, mats: [m], k, st, wings: [], legs: [], ph: 0, fly: k === 'lac' || k === 'rong' }; MK[k](o, m, pal, st);
+  if (st > 2) { const c = pal[4], h = halo(c, .5 + (st - 3) * .16, o.mats); h.position.set(o.top[0], o.top[1] + (k === 'rong' ? -.1 : .12), k === 'rong' ? .1 : o.top[2] - .3); o.halo = h; o.root.add(h); if (st > 3) { const e = halo('#ffd890', .34, o.mats); e.position.copy(h.position); e.position.z -= .05; e.userData.spin = -.8; o.root.add(e); o.halo2 = e; } }
   o.root.scale.setScalar(SZ[st]); return o;
 }
 export function freeBeast(o) { o.root.traverse(q => q.geometry?.dispose()); o.mats.forEach(q => q.dispose()); }
