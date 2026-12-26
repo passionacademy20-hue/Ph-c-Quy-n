@@ -24,22 +24,22 @@ const GH = `float bh(vec2 p){return .42*sin(p.x*${(K * 6).toFixed(8)}+1.3)+.36*s
 // ---------- Vật liệu ----------
 function inject(m, { occ = 0, rim = 0, glow = 3 } = {}) {
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U); if (rim) { s.uniforms.uSw = m.userData.sw; s.uniforms.uSc = m.userData.sc; }
     s.vertexShader = 'attribute float glow;attribute float sway;varying float vGlow;uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vGlow=glow; if(sway>0.){vec3 w=(modelMatrix*vec4(position,1.)).xyz;transformed.x+=sin(uT*1.7+w.x*.4+w.z*.3)*.13*sway;transformed.z+=cos(uT*1.3+w.x*.3)*.08*sway;}`);
-    s.fragmentShader = 'varying float vGlow;uniform vec2 uPS;uniform float uPD,uRY,uOcc,uT;uniform vec3 uRim;\n' + s.fragmentShader
+    s.fragmentShader = 'varying float vGlow;uniform vec2 uPS;uniform float uPD,uRY,uOcc,uT;uniform vec3 uRim;' + (rim ? 'uniform float uSw;uniform vec3 uSc;' : '') + '\n' + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       ${occ ? `if(uOcc>.5&&vViewPosition.z<uPD-1.6){float d=distance(gl_FragCoord.xy,uPS)/uRY;vec2 q=mod(floor(gl_FragCoord.xy),4.);float th=fract(dot(q,vec2(.25,.5625))+q.x*q.y*.3125);float o=.17*uOcc;if(d<o&&th>smoothstep(.35*o,o,d))discard;}` : ''}`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance+=vColor.rgb*max(vGlow,0.)*${glow.toFixed(1)};
       if(vGlow<0.){vec3 rf=reflect(-normalize(vViewPosition),normal);float e=smoothstep(-.15,.75,rf.y)*.55+smoothstep(.16,0.,abs(rf.y-.28))*.9+pow(max(0.,dot(rf,normalize(vec3(-.45,.75,.5)))),18.)*2.6;diffuseColor.rgb*=1.+.45*vGlow;totalEmissiveRadiance+=mix(vColor.rgb,vec3(1.,.95,.82),.18*e)*e*-vGlow*uRim;}
-      ${rim ? `totalEmissiveRadiance+=uRim*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.)*${rim.toFixed(2)};` : ''}`);
+      ${rim ? `totalEmissiveRadiance+=uRim*pow(1.-abs(dot(normalize(vViewPosition),normal)),3.)*${rim.toFixed(2)};if(uSw>.01){float sq=abs(fract(vViewPosition.y*.42+vViewPosition.x*.14+uT*.42)*2.-1.);totalEmissiveRadiance+=uSc*uSw*(pow(sq,22.)*(vGlow<0.?1.5:.5)+(vGlow<0.?.09:0.));}` : ''}`);
   };
   m.customProgramCacheKey = () => 'i' + occ + rim + glow; return m;
 }
 export const worldMat = inject(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { occ: 1 });
-export const charMat = (two) => inject(new T.MeshLambertMaterial({ vertexColors: true, side: two ? T.DoubleSide : T.FrontSide }), { rim: .38 });
+export const charMat = (two) => { const m = new T.MeshLambertMaterial({ vertexColors: true, side: two ? T.DoubleSide : T.FrontSide }); m.userData = { sw: { value: 0 }, sc: { value: new T.Color('#92f5dc') } }; return inject(m, { rim: .38 }); };
 export const fxGlow = new T.MeshBasicMaterial({ color: '#fff' });
 
 // ---------- Bộ dựng hình ----------

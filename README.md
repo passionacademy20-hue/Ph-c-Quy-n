@@ -48,13 +48,27 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/items.js` | Trang bị: phẩm chất, thuộc tính, giá nâng cấp; danh sách thần khí `GODS` |
 | `js/world.js` | Vùng đất, hồ, đường mòn, cây cối, đền |
 | `js/models.js` | Nhân vật, quái, trùm và hoạt ảnh |
+| `js/gear.js` | Hiệu ứng trang bị: vầng sáng vũ khí, khí tượng cường hóa bộ +7 / +9 / +12 |
 | `js/gfx.js` | Renderer, bloom, hạt, vệt chém, vòng cảnh báo. Bảng `FX` đầu tệp gom màu, thời lượng và giới hạn hiệu ứng theo mức đồ họa |
 | `js/main.js` | Vòng lặp, chiến đấu, AI, tự động, lưu game |
 | `js/ui.js` | HUD, bảng nâng cấp, điều khiển |
 | `js/audio.js` | Nhạc cụ tổng hợp, 10 bản nhạc nền theo vùng đất và trùm, hiệu ứng |
 
+## Cường hóa bộ
+
+Tính theo món thấp nhất trong đủ 6 ô (`setInfo`, `SETFX` trong `js/items.js`). Chỉ là hình ảnh, không cộng chỉ số.
+
+| Mốc | Tên | Hiệu ứng |
+|---|---|---|
+| +7 | Ngọc Quang | Trận ngọc dưới chân, ánh sáng chạy dọc giáp |
+| +9 | Tử Điện | Hai dải linh khí tím, bước chân phát sáng |
+| +12 | Kim Long Hộ Thể | Rồng vàng cuộn quanh thân |
+
+Vũ khí có vầng sáng riêng theo cấp của chính nó, cùng ba mốc. Tắt bằng "Hiệu ứng trang bị" trong Cài đặt.
+
 ## Quy ước đồ họa
 
+- Đình, tháp, cây hoa và đèn ven đường sinh bằng bộ ngẫu nhiên riêng (`scenery` trong `js/world.js`), có va chạm riêng và không dời vật cũ.
 - Bảng màu: ngọc đậm `#114D43`, lụa ngà `#F4E8CF`, đồng cổ `#C89B51`, vệt kiếm `#92F5DC`, nguy hiểm và dung nham `#FF782F`. Đỏ cam viền nét đứt chỉ dành cho đòn của địch, hình lấy từ đúng số liệu va chạm.
 - Lạc Tướng dựng trong `buildHero`, hoạt ảnh trong `animHero`; tóc, dải lụa và tà áo là lưới mềm có lò xo trễ.
 - Hỏa Diệm Sơn chia hai phía bằng `lavaSide` (tây đá rêu và trúc, đông bazan nứt); chỉ đổi hình, không đổi va chạm.

@@ -56,6 +56,10 @@ export function statLines(it) {
   for (const a of it.a) o.push([AFF[a[0]][0], '+' + pct(affVal(it, a))]); return o;
 }
 
+// ---------- Cường hóa bộ: tính theo món thấp nhất trong đủ 6 ô ----------
+export const SETFX = [{ at: 7, n: 'Ngọc Quang', c: '#92f5dc', d: 'Trận ngọc dưới chân, ánh sáng chạy dọc giáp' }, { at: 9, n: 'Tử Điện', c: '#b9a2ff', d: 'Hai dải linh khí tím quấn quanh người, bước chân phát sáng' }, { at: 12, n: 'Kim Long Hộ Thể', c: '#ffd766', d: 'Rồng vàng cuộn quanh thân' }];
+export function setInfo(eq) { const ks = Object.keys(SLOTS), low = Math.min(...ks.map(k => eq[k] ? eq[k].p : -1)), st = SETFX.filter(s => low >= s.at).length, nx = SETFX[st]; return { low, st, nx, miss: nx ? ks.filter(k => !eq[k] || eq[k].p < nx.at) : [] }; }
+
 // ---------- Thần khí: sở hữu vĩnh viễn, cấp luôn theo nhân vật ----------
 export const GODS = {
   thuanthien: { n: 'Thuận Thiên Kiếm', slot: 'weapon', kind: 'kiem', c: '#ffc93a', fx: 'Kiếm khí vàng xuyên mọi kẻ địch phía trước', a: ['atkP', 'crit', 'cdmg', 'leech', 'spd'], lore: 'Gươm báu Long Vương cho Lê Lợi mượn, hoàn lại ở hồ Gươm.' },
