@@ -38,7 +38,7 @@ function addAff(it) { const k = pick(KEYS.filter(k => !it.a.some(a => a[0] === k
 export const affVal = (it, a) => AFF[a[0]][1] * a[1] * (1 + .25 * it.t);
 const MAIN = { weapon: [9, 0, 0], helm: [0, 26, 3], armor: [0, 42, 6], boots: [0, 18, 3], ring: [3, 10, 0], charm: [2.4, 20, 0] };
 export function itemStats(it) {
-  const k = S(it.lv) * (1 + .3 * it.t) * (1 + .08 * it.p) * it.q, m = MAIN[it.slot];
+  const k = S(it.lv) * (1 + .3 * it.t) * (1 + .08 * it.p) * it.q * (1 + .25 * (it.ev || 0)), m = MAIN[it.slot];
   return { atk: m[0] * k, hp: m[1] * k, def: m[2] * k };
 }
 export function score(it) {

@@ -49,7 +49,9 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/world.js` | Vùng đất, hồ, đường mòn, cây cối, đền |
 | `js/hero.js` | Nhân vật: khung xương, da liền, IK tay chân, vải và tóc mô phỏng, 6 trang phục (`LOOKS`), các tư thế (`A`) |
 | `js/hiep.js` | Bộ Bạch Vân dựng riêng nét cao: thân áo, giáp vai, ủng, tà xẻ, tấm vẽ (`atlasPro`, `buildPro`) |
-| `js/models.js` | Vũ khí, quái, trùm, linh thú |
+| `js/models.js` | Vũ khí, quái, trùm |
+| `js/thu.js` | Thần thú: 4 loài, 5 hình thái, khớp và chuyển động |
+| `js/tienhoa.js` | Tiến hóa: bảng bậc và giá, phụ kiện 3D trên người, mô hình cho ảnh 3D trong bảng |
 | `js/fx3.js` | Rồng thân liền, đài sen, trận đồ trên mặt đất, nước thác |
 | `js/gear.js` | Hiệu ứng trang bị: vầng sáng vũ khí, khí tượng cường hóa bộ +7 / +9 / +12 |
 | `js/gfx.js` | Renderer, bloom, hạt, vệt chém, vòng cảnh báo. Bảng `FX` đầu tệp gom màu, thời lượng và giới hạn hiệu ứng theo mức đồ họa |
@@ -57,9 +59,19 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/ui.js` | HUD, bảng nâng cấp, điều khiển |
 | `js/audio.js` | Nhạc cụ tổng hợp, 10 bản nhạc nền theo vùng đất và trùm, hiệu ứng |
 
+## Tiến hóa
+
+| Loại | Hình thái | Điều kiện | Lợi ích mỗi bậc |
+|---|---|---|---|
+| Thần thú | Linh Thú, Dị Thú, Thần Thú, Thánh Thú, Thiên Thú | Linh thú bậc 10 / 30 / 60 / 100 và ngọc | Chỉ số cộng thêm +25%, sát thương +50%; từ Thần Thú có thần kỹ đánh vùng |
+| Thần khí (cả 13 món) | Nguyên Bản, Khai Phong, Thông Linh, Thánh Khí, Chân Thần | Cường hóa +15 / +30 / +60 / +100 và ngọc | Chỉ số món đó +25% |
+| Trang phục | Thường Phục, Tinh Hoa, Hoa Lệ, Thần Y | Cấp 20 / 50 / 100 và ngọc | Công và máu +3%, giữ khi đổi bộ |
+
+Giá và điều kiện nằm ở `EVP`, `EVG`, `EVL` trong `js/tienhoa.js`. Dữ liệu lưu: `petv`, `lookv`, và `ev` trên từng thần khí; bản lưu cũ nạp bình thường. Có thể tắt phụ kiện trong Cài đặt.
+
 ## Trang phục
 
-Sáu bộ (3 nam, 3 nữ) chọn trong bảng Nhân vật, đổi miễn phí bất cứ lúc nào, không ảnh hưởng chỉ số. Thêm bộ mới: thêm một dòng màu vào `LOOKS`. Bộ có `pro: 1` dựng bằng `js/hiep.js` và dùng kiếm lam riêng khi cầm kiếm thường (`lamKiem` trong `js/models.js`).
+Sáu bộ (3 nam, 3 nữ) chọn trong bảng Nhân vật, đổi miễn phí bất cứ lúc nào, riêng việc đổi bộ không ảnh hưởng chỉ số (tiến hóa bộ thì có, xem dưới). Thêm bộ mới: thêm một dòng màu vào `LOOKS`. Bộ có `pro: 1` dựng bằng `js/hiep.js` và dùng kiếm lam riêng khi cầm kiếm thường (`lamKiem` trong `js/models.js`).
 
 ## Cường hóa bộ
 
