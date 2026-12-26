@@ -47,12 +47,18 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/util.js` | Ngẫu nhiên theo seed và **công thức cân bằng** (`mobHp`, `mobDmg`, `xpNeed`, ...) |
 | `js/items.js` | Trang bị: phẩm chất, thuộc tính, giá nâng cấp; danh sách thần khí `GODS` |
 | `js/world.js` | Vùng đất, hồ, đường mòn, cây cối, đền |
-| `js/models.js` | Nhân vật, quái, trùm và hoạt ảnh |
+| `js/hero.js` | Nhân vật: khung xương, da liền, IK tay chân, vải và tóc mô phỏng, 6 trang phục (`LOOKS`), các tư thế (`A`) |
+| `js/models.js` | Vũ khí, quái, trùm, linh thú |
+| `js/fx3.js` | Rồng thân liền, đài sen, trận đồ trên mặt đất, nước thác |
 | `js/gear.js` | Hiệu ứng trang bị: vầng sáng vũ khí, khí tượng cường hóa bộ +7 / +9 / +12 |
 | `js/gfx.js` | Renderer, bloom, hạt, vệt chém, vòng cảnh báo. Bảng `FX` đầu tệp gom màu, thời lượng và giới hạn hiệu ứng theo mức đồ họa |
 | `js/main.js` | Vòng lặp, chiến đấu, AI, tự động, lưu game |
 | `js/ui.js` | HUD, bảng nâng cấp, điều khiển |
 | `js/audio.js` | Nhạc cụ tổng hợp, 10 bản nhạc nền theo vùng đất và trùm, hiệu ứng |
+
+## Trang phục
+
+Sáu bộ (3 nam, 3 nữ) chọn trong bảng Nhân vật, đổi miễn phí bất cứ lúc nào, không ảnh hưởng chỉ số. Thêm bộ mới: thêm một dòng màu vào `LOOKS`.
 
 ## Cường hóa bộ
 

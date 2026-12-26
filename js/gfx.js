@@ -143,7 +143,7 @@ export function render() {
 }
 
 // Hoà màu có che nền một phần: hiệu ứng sáng nhưng không bị trắng trên nền sáng
-const PRE = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
+export const PRE = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
 // ---------- Hạt ----------
 const NP = 1500; let pt, pi = 0, pA; const pv = new Float32Array(NP * 3), pl = new Float32Array(NP), pm = new Float32Array(NP), pg = new Float32Array(NP), pd = new Float32Array(NP), psz = new Float32Array(NP);
 const colC = {}; export const lin = h => colC[h] || (colC[h] = new T.Color(h));
@@ -167,7 +167,7 @@ function initFx() {
   }
   const sg = new T.PlaneGeometry(1, 1, 30, 1), P = sg.attributes.position, UV = sg.attributes.uv; for (let i = 0; i < P.count; i++) { const a = (UV.getX(i) - .5) * 2, r = UV.getY(i) > .5 ? 1 : .45; P.setXYZ(i, a, 0, r); }
   for (let i = 0; i < 20; i++) {
-    const m = new T.Mesh(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, ...PRE, uniforms: { p: { value: 0 }, w: { value: 1 }, c: { value: new T.Color() }, dir: { value: 1 }, wv: { value: 0 } }, vertexShader: 'uniform float w;varying vec2 v;void main(){v=uv;float a=position.x*w;gl_Position=projectionMatrix*modelViewMatrix*vec4(sin(a)*position.z,0.,cos(a)*position.z,1.);}', fragmentShader: 'varying vec2 v;uniform float p,dir,wv;uniform vec3 c;void main(){vec2 q2=clamp(v,0.,1.);float x=dir>0.?q2.x:1.-q2.x;float h=p*1.5;float t=smoothstep(h-.75,h,x)*step(x,h);if(wv>.5)t=pow(max(0.,1.-abs(q2.x*2.-1.)),.7)*(1.-p*.4);float tp=pow(abs(q2.x*2.-1.),2.);float e=wv>.5?pow(q2.y,2.2)*smoothstep(1.,.9,q2.y)*1.5:smoothstep(.62+tp*.36,1.,q2.y)*smoothstep(1.,.94,q2.y)*.95;float a=t*e*(1.-p*p);gl_FragColor=vec4(mix(pow(c,vec3(1.5)),vec3(1.),pow(q2.y,9.)*(wv>.5?.1:.3))*a*(wv>.5?2.2:1.8),min(.92,a*(wv>.5?1.7:1.4)));}' })); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m); slashes.push({ m, t: 0, d: 0 });
+    const m = new T.Mesh(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, ...PRE, uniforms: { p: { value: 0 }, w: { value: 1 }, c: { value: new T.Color() }, dir: { value: 1 }, wv: { value: 0 } }, vertexShader: 'uniform float w;varying vec2 v;void main(){v=uv;float a=position.x*w;gl_Position=projectionMatrix*modelViewMatrix*vec4(sin(a)*position.z,0.,cos(a)*position.z,1.);}', fragmentShader: NOI + 'varying vec2 v;uniform float p,dir,wv;uniform vec3 c;void main(){vec2 q2=clamp(v,0.,1.);float x=dir>0.?q2.x:1.-q2.x;float h=p*1.5;float t=smoothstep(h-.75,h,x)*step(x,h);if(wv>.5)t=pow(max(0.,1.-abs(q2.x*2.-1.)),.7)*(1.-p*.4);float tp=pow(abs(q2.x*2.-1.),2.);float e=wv>.5?pow(q2.y,2.2)*smoothstep(1.,.9,q2.y)*1.5:smoothstep(.62+tp*.36,1.,q2.y)*smoothstep(1.,.94,q2.y)*.95;float st=ns(vec2(q2.x*4.-p*3.*dir,q2.y*16.));e*=.55+.8*st+.5*smoothstep(.9,1.,q2.y);float a=t*e*(1.-p*p);gl_FragColor=vec4(mix(pow(c,vec3(1.5)),vec3(1.),pow(q2.y,9.)*(wv>.5?.1:.3)+.22*smoothstep(.62,.9,st))*a*(wv>.5?2.2:1.8),min(.92,a*(wv>.5?1.7:1.4)));}' })); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; scene.add(m); slashes.push({ m, t: 0, d: 0 });
   }
 }
 // Hạt: r,g,b có thể >1 để phát sáng; solid=1 là hạt đục (cánh hoa, tuyết)

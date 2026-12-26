@@ -6,6 +6,7 @@ import * as Wd from './world.js';
 import * as Au from './audio.js';
 import { drumCanvas, setQuality, quality, baseH, FX, thumb, T, charMat } from './gfx.js';
 import { weaponGeo, PETS, buildPet } from './models.js';
+import { LOOKS } from './hero.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); const { sfx } = Au;
 const svg = (d, f = 'currentColor') => `<svg viewBox="0 0 32 32" fill="${f}" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -81,7 +82,7 @@ const ATT = [['str', 'Sức mạnh', '+2,5% sát thương'], ['vit', 'Thể lự
 function body() {
   const s = g.st, b = $('body'), y = b.scrollTop; let h = '';
   if (tab === 'hero') h = `<div class="row sp"><div><h3>${rank()}</h3>Cấp ${fmt(P.lv)}, kinh nghiệm ${fmt(P.xp)} / ${fmt(xpNeed(P.lv))}</div><div style="text-align:right">Lực chiến<h3>${fmt(s.pow)}</h3></div></div><div class="stats">${[['Công', fmt(s.atk)], ['Máu', fmt(s.hp)], ['Thủ', fmt(s.def)], ['Chí mạng', pct(s.crit)], ['ST chí mạng', pct(s.cdmg)], ['Tốc đánh', pct(s.aspd)], ['Hút máu', pct(s.leech)], ['Hồi chiêu', s.cdr < 1 ? '−' + pct(1 - s.cdr) : '0%']].map(([a, v]) => `<div>${a}<b>${v}</b></div>`).join('')}</div>
-    <div class="row sp mt"><h3>Điểm tiềm năng: ${fmt(P.pts)}</h3>${mulBtn()}</div>${ATT.map(([k, n, d]) => `<div class="at"><div><b>${n}</b><p>${d}</p></div><b>${fmt(P.attr[k])}</b><button class="btn" data-a="attr" data-k="${k}" ${P.pts ? '' : 'disabled'}>Cộng</button></div>`).join('')}<p class="sm mt">Đã hạ ${fmt(P.kills)} yêu quái, khám phá ${fmt(P.regions.length)} vùng, đi xa nhất ${fmt(P.far)} m.</p>`;
+    <h3 class="mt">Trang phục</h3><div class="lks">${LOOKS.map((q, i) => `<button class="${(P.look || 0) === i ? 'on' : ''}" style="--a:${q.a};--b:${q.b}" data-a="look" data-i="${i}" aria-pressed="${(P.look || 0) === i}"><i></i>${q.n}<small>${q.f ? 'Nữ' : 'Nam'}</small></button>`).join('')}</div><div class="row sp mt"><h3>Điểm tiềm năng: ${fmt(P.pts)}</h3>${mulBtn()}</div>${ATT.map(([k, n, d]) => `<div class="at"><div><b>${n}</b><p>${d}</p></div><b>${fmt(P.attr[k])}</b><button class="btn" data-a="attr" data-k="${k}" ${P.pts ? '' : 'disabled'}>Cộng</button></div>`).join('')}<p class="sm mt">Đã hạ ${fmt(P.kills)} yêu quái, khám phá ${fmt(P.regions.length)} vùng, đi xa nhất ${fmt(P.far)} m.</p>`;
   if (tab === 'god') {
     const own = Object.keys(P.gods).length, cost = It.sealCost(own), d = It.GODS[gsel], it = P.gods[gsel], on = it && P.eq[it.slot] === it, cell = k => `<button class="it gd ${k === gsel ? 'sel' : ''} ${P.gods[k] ? '' : 'lk'}" style="--c:${It.GODS[k].c}" data-a="gsel" data-k="${k}" aria-label="${It.GODS[k].n}">${It.GODS[k].kind ? gimg(k) : svg(IC[It.GODS[k].slot], It.GODS[k].c)}${P.gods[k] ? (P.gods[k].p ? `<em>+${fmt(P.gods[k].p)}</em>` : '') : ''}${P.gods[k] && P.eq[P.gods[k].slot] === P.gods[k] ? '<i>Mặc</i>' : ''}</button>`, K = Object.keys(It.GODS);
     let act = ''; if (!it) act = own < 13 ? `<button class="btn wide" data-a="gopen" ${P.seal >= cost ? '' : 'disabled'}>Khai mở<small>${cost} Ấn Thần</small></button>` : ''; else { const [n, c] = bulk(q => It.enhCost({ ...it, p: it.p + q }), P.gold), a = It.ascCost(it); act = `${on ? '' : '<button class="btn wide" data-a="gwear">Mang vào người</button>'}<button class="btn" data-a="genh" ${P.gold >= It.enhCost(it) ? '' : 'disabled'}>Cường hóa +${n}<small>${fmt(c)} vàng</small></button><button class="btn" data-a="gasc" ${P.gem >= a ? '' : 'disabled'}>Thức tỉnh ★${it.t - 5}<small>${fmt(a)} ngọc</small></button>${mulBtn()}`; }
@@ -112,6 +113,7 @@ function card(it) {
 function onBody(e) {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, find = () => Object.values(P.eq).find(i => i?.id === sel) || P.bag.find(i => i.id === sel); let snd = 'ui'; if (a !== 'wipe') wp = 0;
   if (a === 'mul') mul = mul === 1 ? 10 : mul === 10 ? 100 : mul === 100 ? 1e9 : 1;
+  if (a === 'look') { P.look = +b.dataset.i; g.port = null; refreshHero(); snd = 'ui'; }
   if (a === 'attr') { const n = Math.min(P.pts, mul); P.attr[b.dataset.k] += n; P.pts -= n; calc(); snd = 'enh'; }
   if (a === 'sel') sel = sel === +b.dataset.id ? null : +b.dataset.id;
   if (a === 'wear') { wear(find()); snd = 'loot'; } if (a === 'best') { let n = 0; for (const k in It.SLOTS) { if (P.eq[k]?.god) continue; const c = P.bag.filter(i => i.slot === k).sort((x, y) => It.score(y) - It.score(x))[0]; if (c && It.score(c) > It.score(P.eq[k])) { wear(c, 1); n++; } } calc(); refreshHero(); toast(n ? `Đã thay ${n} món` : 'Đang mặc đồ tốt nhất rồi'); snd = n ? 'loot' : 'ui'; }
