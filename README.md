@@ -48,6 +48,7 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 | `js/items.js` | Trang bị: phẩm chất, thuộc tính, giá nâng cấp; danh sách thần khí `GODS` |
 | `js/world.js` | Vùng đất, hồ, đường mòn, cây cối, đền |
 | `js/hero.js` | Nhân vật: khung xương, da liền, IK tay chân, vải và tóc mô phỏng, 6 trang phục (`LOOKS`), các tư thế (`A`) |
+| `js/hiep.js` | Bộ Bạch Vân dựng riêng nét cao: thân áo, giáp vai, ủng, tà xẻ, tấm vẽ (`atlasPro`, `buildPro`) |
 | `js/models.js` | Vũ khí, quái, trùm, linh thú |
 | `js/fx3.js` | Rồng thân liền, đài sen, trận đồ trên mặt đất, nước thác |
 | `js/gear.js` | Hiệu ứng trang bị: vầng sáng vũ khí, khí tượng cường hóa bộ +7 / +9 / +12 |
@@ -58,7 +59,7 @@ Tỉ lệ chí mạng, hút máu, giảm hồi chiêu và một số chỉ số 
 
 ## Trang phục
 
-Sáu bộ (3 nam, 3 nữ) chọn trong bảng Nhân vật, đổi miễn phí bất cứ lúc nào, không ảnh hưởng chỉ số. Thêm bộ mới: thêm một dòng màu vào `LOOKS`.
+Sáu bộ (3 nam, 3 nữ) chọn trong bảng Nhân vật, đổi miễn phí bất cứ lúc nào, không ảnh hưởng chỉ số. Thêm bộ mới: thêm một dòng màu vào `LOOKS`. Bộ có `pro: 1` dựng bằng `js/hiep.js` và dùng kiếm lam riêng khi cầm kiếm thường (`lamKiem` trong `js/models.js`).
 
 ## Cường hóa bộ
 

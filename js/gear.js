@@ -41,7 +41,7 @@ export const weaponStage = p => p >= 12 ? 3 : p >= 9 ? 2 : p >= 7 ? 1 : 0;
 // st: mốc bộ, wp: món vũ khí, busy: 0..1 mức độ đông địch/cảnh báo (hiệu ứng trang trí tự nhường chỗ)
 export function updGear(h, dt, { st, w, x, z, y, sc, busy = 0, spd = 0, on = true, tip }) {
   if (!fx) init(); if (!on) st = 0; const ws = on ? weaponStage(w?.p || 0) : 0, u = shell.material.uniforms, wc = w?.god || w?.t ? colOf(w) : FX.jade;
-  shell.visible = ws > 0; if (ws) { u.c.value.copy(lin(wc)); u.a.value = [0, .55, .85, 1.1][ws]; u.k.value = [0, 0, .45, 1][ws]; }
+  shell.visible = ws > 0 || !!(on && h.sig); if (!ws && shell.visible) { u.c.value.copy(lin('#6fb2ff')); u.a.value = .42; u.k.value = .5; } if (ws) { u.c.value.copy(lin(wc)); u.a.value = [0, .55, .85, 1.1][ws]; u.k.value = [0, 0, .45, 1][ws]; }
   for (const m of [h.m, h.m2]) { m.userData.sw.value = lerp(m.userData.sw.value, st ? [0, .5, .75, 1][st] : 0, Math.min(1, dt * 5)); if (st) m.userData.sc.value.copy(lin(SC[st][0])); }
   if (st !== stage) { stage = st; if (st) { const [a, b] = SC[st]; for (const o of [fx.dr, fx.r1, fx.r2]) { o.material.uniforms.c.value.copy(lin(a)); o.material.uniforms.c2.value.copy(lin(b)); } fx.ring.material.uniforms.c.value.copy(lin(a)); fx.ring.material.uniforms.n.value = st; } }
   k0 = lerp(k0, st ? 1 : 0, Math.min(1, dt * 4)); fx.g.visible = k0 > .02 && !!st; const q = k0 * (1 - busy * .55);
