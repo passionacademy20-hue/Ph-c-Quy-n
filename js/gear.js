@@ -1,5 +1,5 @@
 // Hiệu ứng trang bị: vầng sáng vũ khí theo cấp cường hóa và khí tượng khi cả bộ đạt +7 / +9 / +12.
-// Chỉ là hình ảnh, không đổi chỉ số. Mỗi loại dựng một lần rồi dùng lại.
+// Tệp này chỉ lo hình ảnh; phần chỉ số nằm ở SETFX (items.js) và calc (main.js). Mỗi loại dựng một lần rồi dùng lại.
 import { T, O, U, FX, lin, scene, quality, part, decal, drumTex, baseH } from './gfx.js';
 import { TAU, lerp } from './util.js';
 import { colOf, SETFX } from './items.js';

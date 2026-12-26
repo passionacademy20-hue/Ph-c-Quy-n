@@ -62,13 +62,13 @@ Sáu bộ (3 nam, 3 nữ) chọn trong bảng Nhân vật, đổi miễn phí b�
 
 ## Cường hóa bộ
 
-Tính theo món thấp nhất trong đủ 6 ô (`setInfo`, `SETFX` trong `js/items.js`). Chỉ là hình ảnh, không cộng chỉ số.
+Tính theo món thấp nhất trong đủ 6 ô (`setInfo`, `SETFX` trong `js/items.js`). Lấy mốc cao nhất đã đạt, không cộng dồn. Xem thử không cộng chỉ số.
 
-| Mốc | Tên | Hiệu ứng |
-|---|---|---|
-| +7 | Ngọc Quang | Trận ngọc dưới chân, ánh sáng chạy dọc giáp |
-| +9 | Tử Điện | Hai dải linh khí tím, bước chân phát sáng |
-| +12 | Kim Long Hộ Thể | Rồng vàng cuộn quanh thân |
+| Mốc | Tên | Công và máu | Hiệu ứng |
+|---|---|---|---|
+| +7 | Ngọc Quang | +5% | Trận ngọc dưới chân, ánh sáng chạy dọc giáp |
+| +9 | Tử Điện | +10% | Hai dải linh khí tím, bước chân phát sáng |
+| +12 | Kim Long Hộ Thể | +18% | Rồng vàng cuộn quanh thân |
 
 Vũ khí có vầng sáng riêng theo cấp của chính nó, cùng ba mốc. Tắt bằng "Hiệu ứng trang bị" trong Cài đặt.
 

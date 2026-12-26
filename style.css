@@ -85,3 +85,4 @@ textarea{width:100%;height:70px;background:var(--lac3);color:var(--egg);border:1
 .lks i { width: 30px; height: 18px; margin-bottom: 4px; border-radius: 9px; border: 1px solid #ffffff55; background: linear-gradient(105deg, var(--a) 52%, var(--b) 52%) }
 .lks small { font-weight: 400; opacity: .8 }
 .lks .on { border-color: #ffd884; box-shadow: 0 0 0 1px #ffd884 inset; background: #ffd88422 }
+.sfs .sb{color:#ffe2a0;font-size:12px;font-weight:700}
