@@ -35,3 +35,9 @@ Kiểm thử luật và AI: `node test/engine.test.js`
 - `js/music.js` tổng hợp khúc cổ cầm và tiêu nguyên bản, không dùng tệp ghi âm. Người chơi có thể chọn tệp nhạc riêng; tệp chỉ nằm trong trình duyệt của họ.
 - Nút **Xin hòa**: máy nhận khi đang kém hơn khoảng một Tốt, hoặc khi thế trận cân bằng từ hiệp 30; bị từ chối thì đánh thêm 5 nước mới được xin lại. Nút **Đầu hàng** luôn hỏi lại trước khi kết thúc ván.
 - `js/moon.js` là ảnh Mặt Trăng dựng từ dữ liệu NASA LRO (bản đồ của Ruslan Kabatsayev trong Stellarium, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), đã chiếu lại và làm nét).
+
+## Đóng gói thành app
+
+`app/build.sh` dựng app Android (`CoTuong3D.apk`) và Windows (`CoTuong3D-Windows.zip`) từ mã nguồn game; các công cụ cần có ghi ở đầu tệp. App chạy không cần mạng, phông chữ đóng kèm trong `app/fonts` (giấy phép OFL).
+
+Khóa ký Android (`*.keystore`) không nằm trong kho mã. Giữ khóa này cẩn thận: mất khóa thì bản mới không cập nhật đè lên bản đã cài được. Mỗi lần ra bản mới, tăng `versionCode` trong `app/android/AndroidManifest.xml`.

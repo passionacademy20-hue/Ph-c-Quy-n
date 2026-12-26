@@ -1,0 +1,4 @@
+app/dist/
+*.keystore
+*.jks
+node_modules/
